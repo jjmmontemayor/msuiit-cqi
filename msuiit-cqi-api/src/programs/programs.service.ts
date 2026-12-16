@@ -1,4 +1,10 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { Prisma, ProgramRole } from '@prisma/client';
+import type { AuthUser } from '../auth/access.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateProgramDto } from './dto/create-program.dto';
 import { UpdateProgramDto } from './dto/update-program.dto';
@@ -13,9 +19,33 @@ const DEFAULT_MAPPING_LEVELS = [
 export class ProgramsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  create(dto: CreateProgramDto) {
+  async create(dto: CreateProgramDto, creator?: AuthUser) {
+    try {
+      return await this.createProgram(dto, creator);
+    } catch (err) {
+      if (
+        err instanceof Prisma.PrismaClientKnownRequestError &&
+        err.code === 'P2002'
+      ) {
+        throw new ConflictException('A program with that code already exists.');
+      }
+      throw err;
+    }
+  }
+
+  private createProgram(dto: CreateProgramDto, creator?: AuthUser) {
     return this.prisma.$transaction(async (tx) => {
       const program = await tx.program.create({ data: dto });
+      // So that whoever started it can go on to set it up.
+      if (creator && !creator.isAdmin) {
+        await tx.userProgramRole.create({
+          data: {
+            userId: creator.id,
+            programId: program.id,
+            role: ProgramRole.PROGRAM_CHAIR,
+          },
+        });
+      }
       await tx.mappingLevel.createMany({
         data: DEFAULT_MAPPING_LEVELS.map((level) => ({
           programId: program.id,
@@ -29,8 +59,12 @@ export class ProgramsService {
     });
   }
 
-  findAll() {
-    return this.prisma.program.findMany({ orderBy: { code: 'asc' } });
+  // Only the given programs, when a list is passed.
+  findAll(ids?: string[]) {
+    return this.prisma.program.findMany({
+      where: ids ? { id: { in: ids } } : undefined,
+      orderBy: { code: 'asc' },
+    });
   }
 
   async findOne(idOrCode: string) {

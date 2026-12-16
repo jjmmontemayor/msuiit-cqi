@@ -5,5 +5,6 @@ import { SyllabusController } from './syllabus.controller';
 @Module({
   controllers: [SyllabusController],
   providers: [SyllabusService],
+  exports: [SyllabusService],
 })
 export class SyllabusModule {}

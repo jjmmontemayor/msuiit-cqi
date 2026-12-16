@@ -32,6 +32,8 @@ model Program {
   name               String
   description        String?
   collegeId          String?  @map("college_id")
+  // Department offering the program; printed on the CQI report headers.
+  department         String?
   // Year the program was first offered, and how often its curriculum is
   // expected to be revised (drives the "revising soon" dashboard stats).
   yearEstablished    Int?     @map("year_established")
@@ -49,6 +51,7 @@ model Program {
   mappingLevels       MappingLevel[]
   attainmentBenchmark AttainmentBenchmark?
   faculty             Faculty[]
+  cqiReports          ProgramCqiReport[]
 
   @@map("programs")
 }
@@ -185,6 +188,7 @@ model Plo {
   performanceIndicators PerformanceIndicator[]
   cloMappings           CloPloMapping[]
   offeringCloPlos       OfferingCloPlo[]
+  cqiOutcomes           ProgramCqiOutcome[]
 
   @@unique([programId, code])
   @@map("plos")
@@ -252,13 +256,14 @@ model Clo {
   displayOrder        Int     @default(0) @map("display_order")
   isLocked            Boolean @default(false) @map("is_locked")
 
-  course            Course            @relation(fields: [courseId], references: [id], onDelete: Cascade)
-  curriculumVersion CurriculumVersion @relation(fields: [curriculumVersionId], references: [id], onDelete: Cascade)
+  course            Course              @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  curriculumVersion CurriculumVersion   @relation(fields: [curriculumVersionId], references: [id], onDelete: Cascade)
   ploMappings       CloPloMapping[]
   piMappings        CloPiMapping[]
   attainments       CloAttainment[]
   offeringClos      OfferingClo[]
   assessmentTasks   AssessmentTask[]
+  taskLinks         AssessmentTaskClo[]
   offeringCloPlos   OfferingCloPlo[]
 
   @@unique([courseId, code, curriculumVersionId])
@@ -407,32 +412,32 @@ model Student {
 }
 
 model CourseOffering {
-  id                    String  @id @default(uuid())
-  courseId              String  @map("course_id")
-  academicTermId        String  @map("academic_term_id")
+  id                    String    @id @default(uuid())
+  courseId              String    @map("course_id")
+  academicTermId        String    @map("academic_term_id")
   section               String?
-  instructorName        String? @map("instructor_name")
+  instructorName        String?   @map("instructor_name")
   // Syllabus details (see the syllabus export).
   modality              String?
   population            Int?
   references            String?
-  classroomPolicies     String? @map("classroom_policies")
-  preparedBy            String? @map("prepared_by")
-  reviewedBy            String? @map("reviewed_by")
-  approvedBy            String? @map("approved_by")
+  classroomPolicies     String?   @map("classroom_policies")
+  preparedBy            String?   @map("prepared_by")
+  reviewedBy            String?   @map("reviewed_by")
+  approvedBy            String?   @map("approved_by")
   // Share of the overall score from coursework; the rest is the final assessment.
-  courseworkWeight      Int     @default(30) @map("coursework_weight")
+  courseworkWeight      Int       @default(30) @map("coursework_weight")
   // Syllabus overrides: when set they replace the course record / defaults in the exported syllabus.
-  syllabusCode          String? @map("syllabus_code")
-  syllabusTitle         String? @map("syllabus_title")
-  syllabusDescription   String? @map("syllabus_description")
-  syllabusCredits       Int?    @map("syllabus_credits")
-  syllabusPrerequisites String? @map("syllabus_prerequisites")
-  syllabusTerm          String? @map("syllabus_term")
+  syllabusCode          String?   @map("syllabus_code")
+  syllabusTitle         String?   @map("syllabus_title")
+  syllabusDescription   String?   @map("syllabus_description")
+  syllabusCredits       Int?      @map("syllabus_credits")
+  syllabusPrerequisites String?   @map("syllabus_prerequisites")
+  syllabusTerm          String?   @map("syllabus_term")
   archivedAt            DateTime? @map("archived_at")
-  blueprintNote         String? @map("blueprint_note")
-  gradingNote           String? @map("grading_note")
-  gradeScale            Json?   @map("grade_scale")
+  blueprintNote         String?   @map("blueprint_note")
+  gradingNote           String?   @map("grading_note")
+  gradeScale            Json?     @map("grade_scale")
 
   course              Course              @relation(fields: [courseId], references: [id], onDelete: Restrict)
   academicTerm        AcademicTerm        @relation(fields: [academicTermId], references: [id], onDelete: Restrict)
@@ -441,6 +446,8 @@ model CourseOffering {
   offeringClos        OfferingClo[]
   assessmentTasks     AssessmentTask[]
   offeringCloPlos     OfferingCloPlo[]
+  cqiReport           CourseCqiReport?
+  surveys             CourseSurvey[]
 
   @@unique([courseId, academicTermId, section])
   @@map("course_offerings")
@@ -544,11 +551,19 @@ model PiEvaluation {
 // ---------------------------------------------------------------------------
 
 model User {
-  id           String  @id @default(uuid())
-  email        String  @unique
-  passwordHash String  @map("password_hash")
-  fullName     String  @map("full_name")
-  isActive     Boolean @default(true) @map("is_active")
+  id                  String    @id @default(uuid())
+  email               String    @unique
+  passwordHash        String    @map("password_hash")
+  fullName            String    @map("full_name")
+  // Manages every program and all accounts; other roles are per program.
+  isAdmin             Boolean   @default(false) @map("is_admin")
+  isActive            Boolean   @default(true) @map("is_active")
+  // True while the password is one the person was never told, or only saw
+  // once at their first Google sign-in. They may set their own without it.
+  passwordIsTemporary Boolean   @default(false) @map("password_is_temporary")
+  lastLoginAt         DateTime? @map("last_login_at")
+  // "google" or "password".
+  lastLoginMethod     String?   @map("last_login_method")
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
@@ -563,6 +578,7 @@ enum ProgramRole {
   ADMIN
   PROGRAM_CHAIR
   FACULTY
+  STAFF
   VIEWER
 
   @@map("program_role")
@@ -609,6 +625,10 @@ model OfferingClo {
   evidenceReference String? @map("evidence_reference")
   // Replaces the CLO text in this offering's syllabus.
   description       String?
+  // CQI: the score a student needs (benchmark) and the share of students who
+  // should reach it (target).
+  benchmarkScore    Int     @default(70) @map("benchmark_score")
+  targetPercentage  Int     @default(75) @map("target_percentage")
 
   courseOffering CourseOffering @relation(fields: [courseOfferingId], references: [id], onDelete: Cascade)
   clo            Clo            @relation(fields: [cloId], references: [id], onDelete: Cascade)
@@ -632,9 +652,147 @@ model AssessmentTask {
   maxScore            Int     @default(100) @map("max_score")
   displayOrder        Int     @default(0) @map("display_order")
 
-  courseOffering    CourseOffering     @relation(fields: [courseOfferingId], references: [id], onDelete: Cascade)
-  clo               Clo?               @relation(fields: [cloId], references: [id], onDelete: Cascade)
-  learningPlanEntry LearningPlanEntry? @relation(fields: [learningPlanEntryId], references: [id], onDelete: SetNull)
+  courseOffering    CourseOffering      @relation(fields: [courseOfferingId], references: [id], onDelete: Cascade)
+  clo               Clo?                @relation(fields: [cloId], references: [id], onDelete: Cascade)
+  learningPlanEntry LearningPlanEntry?  @relation(fields: [learningPlanEntryId], references: [id], onDelete: SetNull)
+  // Set when one task is scored once but counts toward several CLOs.
+  clos              AssessmentTaskClo[]
 
   @@map("assessment_tasks")
+}
+
+// One CLO of a task that targets more than one. The task has a single score
+// (out of its max score); `points` is how much of that max belongs to this CLO
+// (for example 60 and 40 of 100), and `weight` is the task's share of the
+// CLO's score, in percent, as for any other task. A task with no rows here
+// counts toward its one CLO (cloId) as usual.
+model AssessmentTaskClo {
+  id     String @id @default(uuid())
+  taskId String @map("task_id")
+  cloId  String @map("clo_id")
+  points Int    @default(0)
+  weight Int    @default(0)
+
+  task AssessmentTask @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  clo  Clo            @relation(fields: [cloId], references: [id], onDelete: Cascade)
+
+  @@unique([taskId, cloId])
+  @@index([cloId])
+  @@map("assessment_task_clos")
+}
+
+// The written parts of one offering's course-level CQI report. The numbers
+// (population, achievement per CLO) are computed from the uploaded scores.
+model CourseCqiReport {
+  id                 String   @id @default(uuid())
+  courseOfferingId   String   @unique @map("course_offering_id")
+  // FIRST, SECOND or CONTINUOUS.
+  cycle              String   @default("FIRST")
+  culminatingOutcome String?  @map("culminating_outcome")
+  successFactors     String?  @map("success_factors")
+  expectationsMet    String?  @map("expectations_met")
+  adjustments        String?
+  resources          String?
+  previousResults    String?  @map("previous_results")
+  preparedBy         String?  @map("prepared_by")
+  endorsedBy         String?  @map("endorsed_by")
+  approvedBy         String?  @map("approved_by")
+  updatedAt          DateTime @updatedAt @map("updated_at")
+
+  courseOffering CourseOffering @relation(fields: [courseOfferingId], references: [id], onDelete: Cascade)
+  actions        CqiAction[]
+
+  @@map("course_cqi_reports")
+}
+
+// One row of the report's Improvement Monitor table.
+model CqiAction {
+  id           String  @id @default(uuid())
+  reportId     String  @map("report_id")
+  actionTaken  String? @map("action_taken")
+  issue        String?
+  suggestion   String?
+  outcomes     String?
+  displayOrder Int     @default(0) @map("display_order")
+
+  report CourseCqiReport @relation(fields: [reportId], references: [id], onDelete: Cascade)
+
+  @@map("cqi_actions")
+}
+
+// A program-level CQI report over a range of academic years. startYear and
+// endYear are the first and last calendar years of the period, e.g. 2023-2025
+// covers A.Y. 2023-2024 and 2024-2025.
+model ProgramCqiReport {
+  id        String @id @default(uuid())
+  programId String @map("program_id")
+  startYear Int    @map("start_year")
+  endYear   Int    @map("end_year")
+  // FIRST, SECOND or CONTINUOUS.
+  cycle     String @default("FIRST")
+
+  previousChanges     String? @map("previous_changes")
+  assessmentRevisions String? @map("assessment_revisions")
+  submittedBy         String? @map("submitted_by")
+  reviewedBy          String? @map("reviewed_by")
+  approvedBy          String? @map("approved_by")
+  // yyyy-mm-dd, as printed under each signature.
+  submittedDate       String? @map("submitted_date")
+  reviewedDate        String? @map("reviewed_date")
+  approvedDate        String? @map("approved_date")
+
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  program  Program             @relation(fields: [programId], references: [id], onDelete: Cascade)
+  outcomes ProgramCqiOutcome[]
+
+  @@unique([programId, startYear, endYear])
+  @@map("program_cqi_reports")
+}
+
+// The written part of a program report for one PLO.
+model ProgramCqiOutcome {
+  id             String  @id @default(uuid())
+  reportId       String  @map("report_id")
+  ploId          String  @map("plo_id")
+  analysis       String?
+  recommendation String?
+
+  report ProgramCqiReport @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  plo    Plo              @relation(fields: [ploId], references: [id], onDelete: Cascade)
+
+  @@unique([reportId, ploId])
+  @@map("program_cqi_outcomes")
+}
+
+// A student CLO survey for one offering, opened by anyone holding the link.
+// Answers are indirect assessment: they never change CLO scores.
+model CourseSurvey {
+  id               String   @id @default(uuid())
+  courseOfferingId String   @map("course_offering_id")
+  token            String   @unique
+  // SPECIFIC (statements written from the course's CLOs) or GENERIC.
+  type             String
+  // [{ cloCode, text }] as shown to students; fixed once created.
+  items            Json
+  isOpen           Boolean  @default(true) @map("is_open")
+  createdAt        DateTime @default(now()) @map("created_at")
+
+  courseOffering CourseOffering   @relation(fields: [courseOfferingId], references: [id], onDelete: Cascade)
+  responses      SurveyResponse[]
+
+  @@map("course_surveys")
+}
+
+// Anonymous: one row per submitted form, a rating from 1 to 5 per item.
+model SurveyResponse {
+  id        String   @id @default(uuid())
+  surveyId  String   @map("survey_id")
+  ratings   Int[]
+  comment   String?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  survey CourseSurvey @relation(fields: [surveyId], references: [id], onDelete: Cascade)
+
+  @@map("survey_responses")
 }

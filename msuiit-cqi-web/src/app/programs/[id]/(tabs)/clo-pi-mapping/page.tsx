@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { canChairProgram, getMe } from '@/lib/me';
 import { notFound } from 'next/navigation';
 import {
   apiFetch,
@@ -42,6 +43,7 @@ export default async function CloPiMappingPage({
   const { id } = await params;
   const { curriculumVersionId: versionIdParam } = await searchParams;
   const program = await getProgram(id);
+  const canEdit = canChairProgram(await getMe(), program.id);
 
   const [curriculumVersions, plos, mappingLevels] = await Promise.all([
     apiFetch<CurriculumVersion[]>(`/curriculum-versions?programId=${program.id}`),
@@ -55,9 +57,13 @@ export default async function CloPiMappingPage({
       <p className="text-sm text-neutral-500">
         No curriculum versions set up for this program yet — CLO-PI mapping
         is scoped per version, so{' '}
-        <Link href={`/admin/programs/${program.id}`} className="underline">
-          add one in Admin
-        </Link>
+        {canEdit ? (
+          <Link href={`/admin/programs/${program.id}`} className="underline">
+            add one in Admin
+          </Link>
+        ) : (
+          'an admin needs to add one'
+        )}
         .
       </p>
     );
@@ -255,6 +261,7 @@ export default async function CloPiMappingPage({
                                 initialAssessmentMethod={piMapping?.assessmentMethod ?? null}
                                 mappingLevels={mappingLevels}
                                 levelColors={levelColors}
+                                readOnly={!canEdit}
                               />
                             ) : (
                               <div className="flex h-7 items-center justify-center text-neutral-300 dark:text-neutral-700">

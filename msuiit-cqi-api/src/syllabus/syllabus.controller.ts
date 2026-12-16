@@ -1,3 +1,4 @@
+import { Can, READ, TEACH } from '../auth/access';
 import {
   BadRequestException,
   Body,
@@ -15,6 +16,7 @@ import type { Response } from 'express';
 import { SyllabusService, type ExportFile } from './syllabus.service';
 import {
   CreateAssessmentTaskDto,
+  SetTaskClosDto,
   SetAlignmentDto,
   UpdateAssessmentTaskDto,
   UpsertOfferingCloDto,
@@ -34,11 +36,13 @@ export class SyllabusController {
   constructor(private readonly syllabusService: SyllabusService) {}
 
   @Get('course-offerings/:id/blueprint')
+  @Can(READ, 'param.id:offering')
   blueprint(@Param('id') id: string) {
     return this.syllabusService.getBlueprint(id);
   }
 
   @Put('course-offerings/:id/clos/:cloId')
+  @Can(TEACH, 'param.id:offering', 'param.cloId:clo')
   upsertClo(
     @Param('id') id: string,
     @Param('cloId') cloId: string,
@@ -48,16 +52,19 @@ export class SyllabusController {
   }
 
   @Put('course-offerings/:id/alignment')
+  @Can(TEACH, 'param.id:offering')
   setAlignment(@Param('id') id: string, @Body() dto: SetAlignmentDto) {
     return this.syllabusService.setAlignment(id, dto);
   }
 
   @Post('course-offerings/:id/assessment-tasks')
+  @Can(TEACH, 'param.id:offering', 'body.cloId:clo', 'body.learningPlanEntryId:entry')
   createTask(@Param('id') id: string, @Body() dto: CreateAssessmentTaskDto) {
     return this.syllabusService.createTask(id, dto);
   }
 
   @Patch('assessment-tasks/:taskId')
+  @Can(TEACH, 'param.taskId:task', 'body.cloId:clo', 'body.learningPlanEntryId:entry')
   updateTask(
     @Param('taskId') taskId: string,
     @Body() dto: UpdateAssessmentTaskDto,
@@ -65,12 +72,21 @@ export class SyllabusController {
     return this.syllabusService.updateTask(taskId, dto);
   }
 
+  // Which CLOs one task counts toward, and how its points are split.
+  @Put('assessment-tasks/:taskId/clos')
+  @Can(TEACH, 'param.taskId:task')
+  setTaskClos(@Param('taskId') taskId: string, @Body() dto: SetTaskClosDto) {
+    return this.syllabusService.setTaskClos(taskId, dto);
+  }
+
   @Delete('assessment-tasks/:taskId')
+  @Can(TEACH, 'param.taskId:task')
   removeTask(@Param('taskId') taskId: string) {
     return this.syllabusService.removeTask(taskId);
   }
 
   @Get('course-offerings/:id/export/syllabus')
+  @Can(READ, 'param.id:offering')
   async exportSyllabus(
     @Param('id') id: string,
     @Query('format') format: string = 'pdf',
@@ -83,6 +99,7 @@ export class SyllabusController {
   }
 
   @Get('course-offerings/:id/export/grading-sheet')
+  @Can(READ, 'param.id:offering')
   async exportGradingSheet(
     @Param('id') id: string,
     @Query('format') format: string = 'xlsx',

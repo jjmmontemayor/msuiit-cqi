@@ -113,6 +113,7 @@ export function PlanLibrary({
   copySourceId,
   copyError,
   academicTerms,
+  canEdit,
 }: {
   programId: string;
   courseId: string;
@@ -122,6 +123,7 @@ export function PlanLibrary({
   copySourceId: string | undefined;
   copyError: boolean;
   academicTerms: AcademicTerm[];
+  canEdit: boolean;
 }) {
   const listUrl = `/programs/${programId}/courses/${courseId}`;
   const copySource = offerings.find((o) => o.id === copySourceId);
@@ -228,6 +230,7 @@ export function PlanLibrary({
                     {entryCounts[o.id] ?? 0}
                   </td>
                   <td className="px-3 py-2">
+                    {canEdit && (
                     <div className="flex items-center justify-end gap-1">
                       <Link
                         href={`${listUrl}?copy=${o.id}`}
@@ -246,6 +249,7 @@ export function PlanLibrary({
                         <PencilIcon />
                       </Link>
                     </div>
+                    )}
                   </td>
                 </RowLink>
               );

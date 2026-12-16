@@ -1,21 +1,24 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
-import { mkdtemp, copyFile, writeFile, rm } from 'fs/promises';
-import { tmpdir } from 'os';
-import { join } from 'path';
-import { NodeCompiler } from '@myriaddreamin/typst-ts-node-compiler';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   CreateAssessmentTaskDto,
   SetAlignmentDto,
+  SetTaskClosDto,
   UpdateAssessmentTaskDto,
   UpsertOfferingCloDto,
 } from './dto/blueprint.dto';
-import {
-  buildGradingSheetCsv,
-  buildGradingSheetXlsx,
-} from './grading-sheet';
+import { buildGradingSheetCsv, buildGradingSheetXlsx } from './grading-sheet';
 import { buildSyllabusTyp } from './syllabus.typ';
-import { GRADE_SCALE, type GradeBand, type SyllabusData } from './syllabus.types';
+import { renderPdf } from './render-pdf';
+import {
+  GRADE_SCALE,
+  type GradeBand,
+  type SyllabusData,
+} from './syllabus.types';
 
 export interface ExportFile {
   filename: string;
@@ -54,12 +57,24 @@ export class SyllabusService {
   }
 
   // PLOs of the program the CLOs belong to, with the program's default CLO-PLO levels.
-  private async alignmentDefaults(clos: { id: string; curriculumVersionId: string }[]) {
-    if (clos.length === 0) return { programId: null, plos: [], defaults: {} as Record<string, string> };
+  private async alignmentDefaults(
+    clos: { id: string; curriculumVersionId: string }[],
+  ) {
+    if (clos.length === 0)
+      return {
+        programId: null,
+        plos: [],
+        defaults: {} as Record<string, string>,
+      };
     const version = await this.prisma.curriculumVersion.findUnique({
       where: { id: clos[0].curriculumVersionId },
     });
-    if (!version) return { programId: null, plos: [], defaults: {} as Record<string, string> };
+    if (!version)
+      return {
+        programId: null,
+        plos: [],
+        defaults: {} as Record<string, string>,
+      };
     const [plos, mappings] = await Promise.all([
       this.prisma.plo.findMany({
         where: { programId: version.programId },
@@ -88,7 +103,11 @@ export class SyllabusService {
     };
     if (dto.levelCode == null) {
       await this.prisma.offeringCloPlo.deleteMany({
-        where: { courseOfferingId: offeringId, cloId: dto.cloId, ploId: dto.ploId },
+        where: {
+          courseOfferingId: offeringId,
+          cloId: dto.cloId,
+          ploId: dto.ploId,
+        },
       });
       return { ok: true };
     }
@@ -113,12 +132,15 @@ export class SyllabusService {
       }),
       this.prisma.assessmentTask.findMany({
         where: { courseOfferingId: offeringId },
+        include: { clos: true },
         orderBy: [{ displayOrder: 'asc' }, { name: 'asc' }],
       }),
     ]);
     const { programId, plos, defaults } = await this.alignmentDefaults(clos);
     const [overrides, levels] = await Promise.all([
-      this.prisma.offeringCloPlo.findMany({ where: { courseOfferingId: offeringId } }),
+      this.prisma.offeringCloPlo.findMany({
+        where: { courseOfferingId: offeringId },
+      }),
       programId
         ? this.prisma.mappingLevel.findMany({
             where: { programId },
@@ -132,10 +154,12 @@ export class SyllabusService {
         setting: settings.find((s) => s.cloId === clo.id) ?? null,
       })),
       tasks,
-      gradeScale: Array.isArray(offering.gradeScale) && offering.gradeScale.length > 0
-        ? (offering.gradeScale as unknown as GradeBand[])
-        : GRADE_SCALE,
-      customGradeScale: Array.isArray(offering.gradeScale) && offering.gradeScale.length > 0,
+      gradeScale:
+        Array.isArray(offering.gradeScale) && offering.gradeScale.length > 0
+          ? (offering.gradeScale as unknown as GradeBand[])
+          : GRADE_SCALE,
+      customGradeScale:
+        Array.isArray(offering.gradeScale) && offering.gradeScale.length > 0,
       alignment: {
         plos,
         defaults,
@@ -144,7 +168,10 @@ export class SyllabusService {
           ploId: o.ploId,
           levelCode: o.levelCode,
         })),
-        levels: levels.map((l) => ({ displayCode: l.displayCode, label: l.label })),
+        levels: levels.map((l) => ({
+          displayCode: l.displayCode,
+          label: l.label,
+        })),
       },
     };
   }
@@ -164,13 +191,37 @@ export class SyllabusService {
     });
   }
 
+  // What is left of a CLO's 100% once its other counted tasks are weighed.
+  private async weightLeft(
+    offeringId: string,
+    cloId: string,
+    exceptTaskId?: string,
+  ) {
+    const others = await this.prisma.assessmentTask.findMany({
+      where: {
+        courseOfferingId: offeringId,
+        cloId,
+        included: true,
+        ...(exceptTaskId ? { id: { not: exceptTaskId } } : {}),
+      },
+      select: { weight: true },
+    });
+    return Math.max(0, 100 - others.reduce((sum, t) => sum + t.weight, 0));
+  }
+
   async createTask(offeringId: string, dto: CreateAssessmentTaskDto) {
     await this.findOffering(offeringId);
     const count = await this.prisma.assessmentTask.count({
       where: { courseOfferingId: offeringId },
     });
+    // A weight that would take the CLO past 100% is cut back to what is left,
+    // rather than the task being refused.
+    const weight =
+      dto.cloId && dto.weight != null && dto.included !== false
+        ? Math.min(dto.weight, await this.weightLeft(offeringId, dto.cloId))
+        : dto.weight;
     return this.prisma.assessmentTask.create({
-      data: { courseOfferingId: offeringId, displayOrder: count, ...dto },
+      data: { courseOfferingId: offeringId, displayOrder: count, ...dto, weight },
     });
   }
 
@@ -178,19 +229,74 @@ export class SyllabusService {
     const task = await this.prisma.assessmentTask.findUnique({
       where: { id: taskId },
     });
-    if (!task) throw new NotFoundException(`Assessment task ${taskId} not found`);
-    return this.prisma.assessmentTask.update({ where: { id: taskId }, data: dto });
+    if (!task)
+      throw new NotFoundException(`Assessment task ${taskId} not found`);
+    const cloId = dto.cloId === undefined ? task.cloId : dto.cloId;
+    const counted = dto.included ?? task.included;
+    const weight =
+      cloId && dto.weight != null && counted
+        ? Math.min(
+            dto.weight,
+            await this.weightLeft(task.courseOfferingId, cloId, taskId),
+          )
+        : dto.weight;
+    return this.prisma.assessmentTask.update({
+      where: { id: taskId },
+      data: { ...dto, weight },
+    });
+  }
+
+  // One CLO: the task is a plain one for it. Two or more: the task keeps its
+  // single score and each CLO gets its points and weight. The first CLO stays
+  // on the task itself so everything that reads cloId and weight still works.
+  async setTaskClos(taskId: string, dto: SetTaskClosDto) {
+    const task = await this.prisma.assessmentTask.findUnique({
+      where: { id: taskId },
+    });
+    if (!task)
+      throw new NotFoundException(`Assessment task ${taskId} not found`);
+    const ids = dto.clos.map((c) => c.cloId);
+    if (new Set(ids).size !== ids.length) {
+      throw new BadRequestException('A CLO can be listed only once.');
+    }
+    const offering = await this.findOffering(task.courseOfferingId);
+    const valid = new Set(
+      (await this.currentClos(offering.courseId)).map((c) => c.id),
+    );
+    if (!ids.every((id) => valid.has(id))) {
+      throw new BadRequestException("Those CLOs are not this course's CLOs.");
+    }
+    const [first] = dto.clos;
+    await this.prisma.$transaction([
+      this.prisma.assessmentTaskClo.deleteMany({ where: { taskId } }),
+      ...(dto.clos.length > 1
+        ? [
+            this.prisma.assessmentTaskClo.createMany({
+              data: dto.clos.map((c) => ({ taskId, ...c })),
+            }),
+          ]
+        : []),
+      this.prisma.assessmentTask.update({
+        where: { id: taskId },
+        data: { cloId: first.cloId, weight: first.weight },
+      }),
+    ]);
+    return this.prisma.assessmentTask.findUnique({
+      where: { id: taskId },
+      include: { clos: true },
+    });
   }
 
   async removeTask(taskId: string) {
     const task = await this.prisma.assessmentTask.findUnique({
       where: { id: taskId },
     });
-    if (!task) throw new NotFoundException(`Assessment task ${taskId} not found`);
+    if (!task)
+      throw new NotFoundException(`Assessment task ${taskId} not found`);
     return this.prisma.assessmentTask.delete({ where: { id: taskId } });
   }
 
-  private async loadData(offeringId: string): Promise<SyllabusData> {
+  async loadData(offeringId: string): Promise<SyllabusData> {
     const offering = await this.findOffering(offeringId);
     const clos = await this.currentClos(offering.courseId);
 
@@ -200,6 +306,7 @@ export class SyllabusService {
       }),
       this.prisma.assessmentTask.findMany({
         where: { courseOfferingId: offeringId },
+        include: { clos: true },
         orderBy: [{ displayOrder: 'asc' }, { name: 'asc' }],
       }),
       this.prisma.offeringCloPlo.findMany({
@@ -251,7 +358,8 @@ export class SyllabusService {
       termText: offering.syllabusTerm || null,
       blueprintNote: offering.blueprintNote || null,
       gradingNote: offering.gradingNote || null,
-      gradeScale: Array.isArray(scale) && scale.length > 0 ? scale : GRADE_SCALE,
+      gradeScale:
+        Array.isArray(scale) && scale.length > 0 ? scale : GRADE_SCALE,
       clos: clos.map((clo) => {
         const s = settings.find((x) => x.cloId === clo.id);
         return {
@@ -271,6 +379,12 @@ export class SyllabusService {
         name: t.name,
         weight: t.weight,
         maxScore: t.maxScore,
+        // Only when the task counts toward more than one CLO.
+        clos: t.clos.map((l) => ({
+          cloId: l.cloId,
+          points: l.points,
+          weight: l.weight,
+        })),
       })),
       plos: plos.map((p) => ({
         id: p.id,
@@ -279,15 +393,17 @@ export class SyllabusService {
       })),
       mappings: mapped,
       plan: plan.map((e) => {
-        const names = tasks.filter((t) => t.learningPlanEntryId === e.id).map((t) => t.name);
+        const names = tasks
+          .filter((t) => t.learningPlanEntryId === e.id)
+          .map((t) => t.name);
         return {
-        weekLabel: e.weekLabel,
-        topics: e.topics,
-        lessonOutcome: e.lessonOutcome,
-        coLabels: e.coLabels,
-        methodology: e.methodology,
-        learningResources: e.learningResources,
-        assessment: names.length > 0 ? names.join(', ') : e.assessment,
+          weekLabel: e.weekLabel,
+          topics: e.topics,
+          lessonOutcome: e.lessonOutcome,
+          coLabels: e.coLabels,
+          methodology: e.methodology,
+          learningResources: e.learningResources,
+          assessment: names.length > 0 ? names.join(', ') : e.assessment,
         };
       }),
     };
@@ -312,24 +428,11 @@ export class SyllabusService {
       };
     }
 
-    const dir = await mkdtemp(join(tmpdir(), 'syllabus-'));
-    try {
-      await copyFile(
-        join(process.cwd(), 'assets', 'iitlogo.png'),
-        join(dir, 'iitlogo.png'),
-      );
-      const mainFilePath = join(dir, 'main.typ');
-      await writeFile(mainFilePath, typ, 'utf8');
-      const compiler = NodeCompiler.create({ workspace: dir });
-      const pdf = compiler.pdf({ mainFilePath });
-      return {
-        filename: `${stem}.pdf`,
-        contentType: 'application/pdf',
-        body: Buffer.from(pdf),
-      };
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
+    return {
+      filename: `${stem}.pdf`,
+      contentType: 'application/pdf',
+      body: await renderPdf(typ),
+    };
   }
 
   async exportGradingSheet(

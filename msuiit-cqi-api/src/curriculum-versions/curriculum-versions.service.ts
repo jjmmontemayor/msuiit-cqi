@@ -11,9 +11,14 @@ export class CurriculumVersionsService {
     return this.prisma.curriculumVersion.create({ data: dto });
   }
 
-  findAll(programId?: string) {
+  findAll(programId?: string, visible?: string[]) {
     return this.prisma.curriculumVersion.findMany({
-      where: programId ? { programId } : undefined,
+      where: {
+        AND: [
+          programId ? { programId } : {},
+          visible ? { programId: { in: visible } } : {},
+        ],
+      },
       orderBy: { createdAt: 'desc' },
     });
   }

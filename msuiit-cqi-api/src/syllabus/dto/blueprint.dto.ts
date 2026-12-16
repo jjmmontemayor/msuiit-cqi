@@ -1,4 +1,8 @@
+import { Type } from 'class-transformer';
 import {
+  ArrayMaxSize,
+  ArrayMinSize,
+  IsArray,
   IsBoolean,
   IsInt,
   IsOptional,
@@ -7,6 +11,7 @@ import {
   Max,
   MaxLength,
   Min,
+  ValidateNested,
 } from 'class-validator';
 
 export class UpsertOfferingCloDto {
@@ -28,6 +33,32 @@ export class UpsertOfferingCloDto {
   @IsOptional()
   @IsString()
   evidenceReference?: string | null;
+}
+
+export class TaskCloDto {
+  @IsUUID()
+  cloId!: string;
+
+  // Share of the task's max score that belongs to this CLO.
+  @IsInt()
+  @Min(0)
+  @Max(1000)
+  points!: number;
+
+  // The task's weight within this CLO's score, in percent.
+  @IsInt()
+  @Min(0)
+  @Max(100)
+  weight!: number;
+}
+
+export class SetTaskClosDto {
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(10)
+  @ValidateNested({ each: true })
+  @Type(() => TaskCloDto)
+  clos!: TaskCloDto[];
 }
 
 export class CreateAssessmentTaskDto {

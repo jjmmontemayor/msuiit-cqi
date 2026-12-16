@@ -86,6 +86,10 @@ have its public URL for the web app's build-time env var.
      (comma-separate multiple origins if needed, e.g. a custom domain plus
      the `*.workers.dev` URL)
    - `PORT` — Railway sets this automatically; the app already reads it
+   - `BOOTSTRAP_ADMIN_EMAIL`, `BOOTSTRAP_ADMIN_PASSWORD` (12+ characters) —
+     the first admin account, created at startup when there is no admin. Remove
+     both after signing in and changing the password. `JWT_SECRET` is required:
+     the API will not start without it.
 4. Deploy. The container's `CMD` runs `prisma migrate deploy` (which also
    creates the reporting views, see `prisma/migrations/*_add_reporting_views`)
    before starting the server, so migrations apply automatically on every

@@ -1,21 +1,29 @@
 'use client';
 
-import { useActionState } from 'react';
+import { useActionState, useState } from 'react';
 import {
   uploadAttainmentSheet,
   type UploadAttainmentSheetState,
 } from '../../../../admin/actions';
-import type { AcademicTerm } from '@/lib/api';
+import type { AcademicTerm, CourseOffering } from '@/lib/api';
 
 export function AttainmentUploadForm({
   programId,
   courseId,
   academicTerms,
+  offerings,
+  offeringId: fixedOfferingId,
 }: {
   programId: string;
   courseId: string;
   academicTerms: AcademicTerm[];
+  offerings: CourseOffering[];
+  // Set when the page is already about one syllabus.
+  offeringId?: string;
 }) {
+  const [offeringId, setOfferingId] = useState(
+    fixedOfferingId ?? offerings[0]?.id ?? '',
+  );
   const boundAction = uploadAttainmentSheet.bind(null, programId, courseId);
   const [state, formAction, pending] = useActionState<UploadAttainmentSheetState, FormData>(
     boundAction,
@@ -33,13 +41,13 @@ export function AttainmentUploadForm({
 
   return (
     <div>
-      <h2 className="text-lg font-medium">2. Upload the completed attainment sheet</h2>
+      <h2 className="text-lg font-medium">Upload scores</h2>
       <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-400">
-        For the faculty teaching this course this semester. Same layout as
-        the source workbook&apos;s CLO_Attainments sheet (ID No. / Student
-        Name, then course columns split into CLO1/CLO2/CLO3). Students not
-        on this program&apos;s roster are still recorded against the
-        course, but won&apos;t appear in any batch-scoped report.
+        Choose the syllabus, then upload its filled grading sheet or the
+        attainment template (.xlsx, .xls or .csv). Uploading again replaces
+        the scores of the students in the file. Students not on this
+        program&apos;s roster count in the course report, but not in any
+        batch or program report.
       </p>
 
       <form
@@ -51,12 +59,39 @@ export function AttainmentUploadForm({
           <input
             name="file"
             type="file"
-            accept=".xlsx,.xls"
+            accept=".xlsx,.xls,.csv"
             required
             className="mt-1 block w-full text-sm"
           />
         </label>
 
+        {fixedOfferingId ? (
+          <input type="hidden" name="offeringId" value={fixedOfferingId} />
+        ) : (
+          <label className="text-sm sm:col-span-4">
+            Syllabus
+            <select
+              name="offeringId"
+              value={offeringId}
+              onChange={(e) => setOfferingId(e.target.value)}
+              className="mt-1 w-full rounded-md border border-neutral-300 px-3 py-1.5 text-sm dark:border-neutral-700 dark:bg-neutral-900"
+            >
+              {offerings.map((o) => (
+                <option key={o.id} value={o.id}>
+                  {o.academicTerm.label}
+                  {o.section ? ` — ${o.section}` : ''}
+                  {o.instructorName ? ` (${o.instructorName})` : ''}
+                </option>
+              ))}
+              <option value="">
+                None: multi-course CLO_Attainments workbook
+              </option>
+            </select>
+          </label>
+        )}
+
+        {!offeringId && (
+          <>
         <label className="text-sm sm:col-span-2">
           Academic year
           <select
@@ -99,8 +134,10 @@ export function AttainmentUploadForm({
             className="mt-1 w-full rounded-md border border-neutral-300 px-3 py-1.5 text-sm dark:border-neutral-700 dark:bg-neutral-900"
           />
         </label>
+          </>
+        )}
 
-        {academicYears.length === 0 && (
+        {!offeringId && academicYears.length === 0 && (
           <p className="text-xs text-amber-600 dark:text-amber-400 sm:col-span-4">
             No academic terms set up yet — ask an admin to{' '}
             <a href="/admin/academic-terms" className="underline">
@@ -113,7 +150,7 @@ export function AttainmentUploadForm({
         <div className="sm:col-span-4">
           <button
             type="submit"
-            disabled={pending || academicYears.length === 0}
+            disabled={pending || (!offeringId && academicYears.length === 0)}
             className="rounded-md bg-neutral-900 px-4 py-1.5 text-sm font-medium text-white hover:bg-neutral-700 disabled:opacity-50 dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-neutral-300"
           >
             {pending ? 'Uploading…' : 'Upload'}

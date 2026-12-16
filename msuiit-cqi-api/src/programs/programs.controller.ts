@@ -1,3 +1,6 @@
+import { AnyProgram, CHAIR, Can, READ, Public } from '../auth/access';
+import type { AuthUser } from '../auth/access.service';
+import { CurrentUser } from '../auth/current-user';
 import {
   Body,
   Controller,
@@ -15,22 +18,29 @@ import { UpdateProgramDto } from './dto/update-program.dto';
 export class ProgramsController {
   constructor(private readonly programsService: ProgramsService) {}
 
+  // Anyone who manages a program may start another; they become its chair.
   @Post()
-  create(@Body() dto: CreateProgramDto) {
-    return this.programsService.create(dto);
+  @AnyProgram(CHAIR)
+  create(@Body() dto: CreateProgramDto, @CurrentUser() user: AuthUser) {
+    return this.programsService.create(dto, user);
   }
 
   @Get()
+  @Public()
   findAll() {
-    return this.programsService.findAll();
+    return this.programsService.findAll(
+      undefined,
+    );
   }
 
   @Get(':id')
+  @Can(READ, 'param.id:program')
   findOne(@Param('id') id: string) {
     return this.programsService.findOne(id);
   }
 
   @Patch(':id')
+  @Can(CHAIR, 'param.id:program')
   update(@Param('id') id: string, @Body() dto: UpdateProgramDto) {
     return this.programsService.update(id, dto);
   }

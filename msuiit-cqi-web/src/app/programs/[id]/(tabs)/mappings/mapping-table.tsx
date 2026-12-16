@@ -7,7 +7,8 @@ import { CheckIcon, PencilIcon } from '@/components/icon-buttons';
 import { CloTextCell } from './clo-text-cell';
 import { ClampableText } from '@/components/clampable-text';
 import type { LevelColorsById } from '@/lib/mapping-level-colors';
-import { buildLevelsById, type Clo, type CloPloMapping, type Course, type MappingLevel, type Plo } from '@/lib/api';
+import { buildLevelsById } from '@/lib/levels';
+import { type Clo, type CloPloMapping, type Course, type MappingLevel, type Plo } from '@/lib/api';
 
 type CourseWithClos = Course & { clos: Clo[] };
 

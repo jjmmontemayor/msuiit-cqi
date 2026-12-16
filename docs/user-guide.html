@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MSU-IIT CQI User Guide</title>
+<style>
+  :root {
+    --bg: #f6f5f1; --card: #ffffff; --ink: #1c1b1a; --muted: #5f5b55;
+    --accent: #7a1f2b; --accent-soft: #f3e4e6; --line: #dcd8d0; --ok: #1f6b4a; --note: #fff6d6;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #151413; --card: #1f1d1b; --ink: #efece6; --muted: #a8a299;
+      --accent: #e08a95; --accent-soft: #3a2327; --line: #36322e; --ok: #6fcf9f; --note: #3a3318; }
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { background: var(--bg); color: var(--ink); font: 18px/1.5 system-ui, "Segoe UI", sans-serif; overflow: hidden; }
+  .deck { height: 100%; position: relative; }
+  .slide { position: absolute; inset: 0; display: none; padding: 48px 8vw 80px; overflow-y: auto; }
+  .slide.active { display: block; }
+  .kicker { color: var(--accent); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; font-size: 13px; }
+  h1 { font-size: clamp(34px, 5vw, 56px); line-height: 1.1; margin: .3em 0; }
+  h2 { font-size: clamp(26px, 3.4vw, 38px); margin: .2em 0 .5em; }
+  p { margin: .5em 0; max-width: 62ch; }
+  .muted { color: var(--muted); }
+  .grid { display: grid; gap: 20px; grid-template-columns: 1fr 1fr; align-items: start; }
+  @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 18px 22px; }
+  ol.steps { margin: 0; padding-left: 1.3em; }
+  ol.steps li, ul.list li { margin: .45em 0; }
+  ul.list { padding-left: 1.2em; margin: 0; }
+  .note { background: var(--note); border-left: 4px solid #d9a400; padding: 12px 16px; border-radius: 6px; margin-top: 18px; max-width: 70ch; font-size: 16px; }
+  .tip { border-left-color: var(--ok); }
+  code, .path { background: var(--accent-soft); color: var(--accent); padding: 1px 7px; border-radius: 5px; font: 0.9em ui-monospace, Consolas, monospace; white-space: nowrap; }
+  .flow { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 22px; }
+  .flow .node { background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 8px 16px; font-weight: 600; }
+  .flow .node b { color: var(--accent); margin-right: 6px; }
+  .flow .arrow { color: var(--muted); }
+  table { border-collapse: collapse; width: 100%; max-width: 760px; font-size: 16px; background: var(--card); }
+  th, td { border: 1px solid var(--line); padding: 7px 12px; text-align: left; }
+  th { background: var(--accent-soft); }
+  .nav { position: fixed; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-between; align-items: center; padding: 10px 24px; background: var(--card); border-top: 1px solid var(--line); font-size: 14px; }
+  .nav button { background: var(--accent); color: #fff; border: 0; border-radius: 6px; padding: 7px 16px; font-size: 14px; cursor: pointer; }
+  .nav button:disabled { opacity: .4; cursor: default; }
+  .progress { position: fixed; top: 0; left: 0; height: 4px; background: var(--accent); transition: width .2s; }
+  kbd { border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; font-size: 12px; }
+  @media print {
+    body { overflow: visible; background: #fff; color: #000; }
+    .slide { position: static; display: block !important; page-break-after: always; padding: 24px; }
+    .nav, .progress { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="progress" id="progress"></div>
+<div class="deck" id="deck">
+
+<section class="slide">
+  <div class="kicker">MSU-IIT CQI</div>
+  <h1>Setting up your program<br>from outcomes to syllabus</h1>
+  <p class="muted">A step-by-step user guide for program chairs and faculty: program, PLOs, courses, CLOs, CLO-PLO mapping and syllabi.</p>
+  <p class="muted">Use <kbd>&larr;</kbd> <kbd>&rarr;</kbd> to move between slides. Print this page to get a PDF handout.</p>
+</section>
+
+<section class="slide">
+  <div class="kicker">Overview</div>
+  <h2>The order matters</h2>
+  <p>Each step builds on the one before it. Following this order means you never have to come back and redo anything.</p>
+  <div class="flow">
+    <span class="node"><b>1</b>Program</span><span class="arrow">&rarr;</span>
+    <span class="node"><b>2</b>PLOs</span><span class="arrow">&rarr;</span>
+    <span class="node"><b>3</b>Courses</span><span class="arrow">&rarr;</span>
+    <span class="node"><b>4</b>CLOs</span><span class="arrow">&rarr;</span>
+    <span class="node"><b>5</b>CLO-PLO mapping</span><span class="arrow">&rarr;</span>
+    <span class="node"><b>6</b>Syllabus</span>
+  </div>
+  <div class="grid" style="margin-top:28px">
+    <div class="card"><b>Admin area</b><p class="muted">Program, PLOs and performance indicators, courses, cohorts and academic terms are managed under <span class="path">/admin</span>.</p></div>
+    <div class="card"><b>Public program pages</b><p class="muted">Course details, CLOs, CLO-PLO mapping and syllabi can also be edited from the program pages. This is open while the system is a prototype.</p></div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="kicker">Step 1</div>
+  <h2>Create the program</h2>
+  <div class="grid">
+    <div class="card">
+      <ol class="steps">
+        <li>Open the <b>Admin</b> home page.</li>
+        <li>Under <b>New Program</b>, enter the program <b>code</b> (e.g. <code>BSCS</code>) and <b>name</b>.</li>
+        <li>Optionally choose the college, year established and revision cycle (years).</li>
+        <li>Click <b>Create Program</b>.</li>
+      </ol>
+    </div>
+    <div class="card">
+      <b>What you get</b>
+      <ul class="list">
+        <li>The program appears in the <b>Programs</b> list and the sidebar program switcher.</li>
+        <li>Sidebar sections: <b>Dashboard</b>, <b>Courses</b>, <b>Learning Outcomes</b>, <b>Cohorts</b>, plus attainments and mappings.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="note">Need a new college? Add it in the <b>Colleges</b> section on the same Admin home page first.</div>
+</section>
+
+<section class="slide">
+  <div class="kicker">Step 1b</div>
+  <h2>Curriculum versions and mapping levels</h2>
+  <div class="grid">
+    <div class="card">
+      <b>Curriculum version</b>
+      <p class="muted">CLOs and their mappings belong to a curriculum version (e.g. <code>2018-Rev2</code>), so a revision never overwrites the old one.</p>
+      <ul class="list">
+        <li>Program settings &rarr; <b>Add Curriculum Version</b>: code, effective year, description.</li>
+        <li>If none exists, the first course you add generates one automatically.</li>
+        <li>Cohorts (batches) are assigned the version they were admitted under.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <b>Mapping levels</b>
+      <p class="muted">The scale used to say how strongly a CLO supports a PLO.</p>
+      <ul class="list">
+        <li>Program settings &rarr; <b>Add Mapping Level</b>: a number, a label (e.g. <i>Introduced</i>), an optional display code and a weight.</li>
+        <li>The weights drive the CLO-PLO weight computation, so set them before you map.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="kicker">Step 2</div>
+  <h2>Program Learning Outcomes (PLOs)</h2>
+  <div class="grid">
+    <div class="card">
+      <ol class="steps">
+        <li>Admin sidebar &rarr; <b>Learning Outcomes</b>.</li>
+        <li>In <b>Add PLO</b>, type only the <b>description</b>. Optionally list performance indicators, one per line.</li>
+        <li>Click add. The code is assigned for you: <code>PLO01</code>, <code>PLO02</code>, &hellip;</li>
+        <li>Click a PLO to expand it and add, edit or delete its <b>performance indicators</b> (<code>PI1</code>, <code>PI2</code>, &hellip;).</li>
+      </ol>
+    </div>
+    <div class="card">
+      <b>Reordering</b>
+      <ul class="list">
+        <li>Drag a row by the <code>&#8942;&#8942;</code> handle to move a PLO or PI up or down.</li>
+        <li>Codes renumber automatically when you drop and when you delete one.</li>
+        <li>There is no code or display-order box to fill in.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="note">Because codes follow position, avoid referring to a PLO by its number in documents until the list is final.</div>
+</section>
+
+<section class="slide">
+  <div class="kicker">Step 3</div>
+  <h2>Add courses to the program</h2>
+  <div class="grid">
+    <div class="card">
+      <ol class="steps">
+        <li>Admin sidebar &rarr; <b>Courses</b>. All courses show in one table with <b>Year Level</b> and semester columns.</li>
+        <li>To use a course that already exists, start typing its code or title and pick it from the dropdown.</li>
+        <li>To create a new one, enter the code, title and details instead.</li>
+        <li>Set the <b>year level</b> and <b>semester</b> it is offered in.</li>
+      </ol>
+    </div>
+    <div class="card">
+      <b>Course details</b>
+      <ul class="list">
+        <li>Credits (units), lecture and lab hours per week, prerequisites.</li>
+        <li><b>Number of weeks</b>: the syllabus week picker uses this (e.g. 18).</li>
+        <li>These values are inherited by every syllabus of the course and cannot be changed per syllabus.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="note tip">Each course page has a <b>View public page</b> link under the course name, so you can check how faculty will see it.</div>
+</section>
+
+<section class="slide">
+  <div class="kicker">Step 3b</div>
+  <h2>Editing a course's details</h2>
+  <div class="card" style="max-width:760px">
+    <ol class="steps">
+      <li>Open the course (public page, or Admin &rarr; Courses &rarr; the course &rarr; <b>Course Details &amp; CLOs</b>).</li>
+      <li>Click the <b>pencil icon</b> beside the course title to toggle edit mode.</li>
+      <li>Change the description, credits, hours, weeks or prerequisite, then <b>Save details</b>.</li>
+      <li><b>Cancel</b> returns to the read-only view without saving.</li>
+    </ol>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="kicker">Step 4</div>
+  <h2>Course Learning Outcomes (CLOs)</h2>
+  <div class="grid">
+    <div class="card">
+      <ol class="steps">
+        <li>Open the course page and scroll to <b>Course Learning Outcomes</b>.</li>
+        <li>Pick the <b>Curriculum Version</b> the CLOs belong to, then click <b>Switch</b>.</li>
+        <li>Add each CLO: a code (e.g. <code>CLO1</code>) and its statement.</li>
+        <li>Click a CLO's text to edit it; use the delete icon to remove it.</li>
+      </ol>
+    </div>
+    <div class="card">
+      <b>Good CLOs</b>
+      <ul class="list">
+        <li>Start with an action verb a student can demonstrate.</li>
+        <li>3 to 6 per course is typical.</li>
+        <li>The lock control freezes a CLO so it cannot be edited by accident.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="note">If you see <i>&ldquo;No curriculum version set up&rdquo;</i>, the program has no version yet. Add one in program settings or add a course to the program first.</div>
+</section>
+
+<section class="slide">
+  <div class="kicker">Step 5</div>
+  <h2>Map CLOs to PLOs</h2>
+  <div class="grid">
+    <div class="card">
+      <ol class="steps">
+        <li>Open the program&rsquo;s <b>CLO-PLO Mapping</b> tab (public) or <b>Mappings &rarr; CLO-PLO</b> (admin).</li>
+        <li>Find the course; each of its CLOs is a row and each PLO is a column.</li>
+        <li>In the cell where a CLO supports a PLO, choose a <b>mapping level</b>.</li>
+        <li>Leave a cell empty when the CLO does not contribute to that PLO.</li>
+      </ol>
+    </div>
+    <div class="card">
+      <b>Reading the results</b>
+      <ul class="list">
+        <li><b>Summary</b>: how many times each level appears per PLO. Click a header to sort, or a row to see contributing courses.</li>
+        <li><b>CLO-PLO Weight Computation</b>: the weights from your mapping levels. Use the pencil icon to adjust them.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="note tip">Check that every PLO has at least one course mapped to it. An empty PLO column means a gap in the curriculum.</div>
+</section>
+
+<section class="slide">
+  <div class="kicker">Step 6</div>
+  <h2>Create a syllabus</h2>
+  <p>A syllabus is one course taught in one academic term by one instructor. The course page lists all of them in a <b>Syllabi</b> table.</p>
+  <div class="grid">
+    <div class="card">
+      <ol class="steps">
+        <li>Open the course page and find <b>Syllabi</b> (Admin: the <b>Syllabi</b> tab).</li>
+        <li>Use <b>Add syllabus</b>. Choose the <b>academic year</b> and <b>semester</b> from the dropdowns, and the section.</li>
+        <li>Enter the instructor and pick the <b>modality</b> from the dropdown.</li>
+        <li>Save, then click the row to open it.</li>
+      </ol>
+    </div>
+    <div class="card">
+      <b>Academic terms missing?</b>
+      <p class="muted">Admin sidebar &rarr; <b>Academic Terms</b> lets admins add and edit terms. The label (e.g. <i>AY2025-2026 1st Sem</i>) is generated for you.</p>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="kicker">Step 6b</div>
+  <h2>Fill in the syllabus</h2>
+  <p>Opening a row shows the syllabus read-only. Use the <b>Edit / View</b> toggle to switch to editing.</p>
+  <table>
+    <tr><th>Section</th><th>What to do</th></tr>
+    <tr><td>Learning plan</td><td>Add a week entry: pick the week (or a range such as <i>Week 2 &ndash; Week 3</i>), the CLOs covered, topics, teaching/learning methodology and assessments. Entries can be edited or deleted later.</td></tr>
+    <tr><td>CLO-PLO alignment</td><td>Comes from the mapping you set up in Step 5, so it stays consistent.</td></tr>
+    <tr><td>Assessment &amp; grading</td><td>Fill in the assessment blueprint and grade scale.</td></tr>
+    <tr><td>References</td><td>Add each textbook or resource on its own line. Remove one with the <b>x</b>, or edit it inline.</td></tr>
+    <tr><td>Signatories</td><td>Prepared by, reviewed by and approved by, in their own section.</td></tr>
+  </table>
+  <div class="note">Course code, title, credits, description and prerequisites are not editable here. They come from the course (Step 3).</div>
+</section>
+
+<section class="slide">
+  <div class="kicker">Step 6c</div>
+  <h2>Reuse, copy, archive and export</h2>
+  <div class="grid">
+    <div class="card">
+      <ul class="list">
+        <li><b>Current syllabus</b>: the newest non-archived one has a subtle highlight in the table. Older terms are shown below it.</li>
+        <li><b>Copy</b> (copy icon): makes a draft row based on a previous syllabus so the next instructor does not start from scratch. Nothing is created until you click <b>Save</b>; Cancel discards it.</li>
+        <li><b>Edit</b> (pencil icon): opens the syllabus for editing and hides the table to keep you focused. Use <b>&larr; All syllabi</b> to return.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <ul class="list">
+        <li><b>Archive</b> (admin): hides an outdated syllabus from the current list but keeps it.</li>
+        <li><b>Delete</b> (admin): permanently removes a syllabus.</li>
+        <li><b>Export</b>: generates the syllabus as a PDF for printing or submission.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="kicker">Reference</div>
+  <h2>Quick checklist and troubleshooting</h2>
+  <div class="grid">
+    <div class="card">
+      <b>Before you hand over to faculty</b>
+      <ul class="list">
+        <li>Program created, curriculum version and mapping levels set.</li>
+        <li>PLOs (and indicators) entered in the right order.</li>
+        <li>Courses added with year level, semester, credits and weeks.</li>
+        <li>CLOs entered for each course under the right version.</li>
+        <li>CLO-PLO mapping complete; every PLO covered.</li>
+        <li>Academic terms exist for the coming semester.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <b>Common problems</b>
+      <ul class="list">
+        <li><b>No CLOs in the week form</b>: the course has no CLOs under the selected version yet.</li>
+        <li><b>Can&rsquo;t pick a semester</b>: add the academic term first.</li>
+        <li><b>Week picker is empty</b>: set the course&rsquo;s number of weeks.</li>
+        <li><b>A change doesn&rsquo;t show</b>: refresh the page.</li>
+      </ul>
+    </div>
+  </div>
+  <p class="muted" style="margin-top:24px">Questions or something missing? Contact your CQI administrator.</p>
+</section>
+
+</div>
+
+<div class="nav">
+  <button id="prev">&larr; Previous</button>
+  <span id="count"></span>
+  <button id="next">Next &rarr;</button>
+</div>
+
+<script>
+  const slides = [...document.querySelectorAll('.slide')];
+  let i = 0;
+  const hash = parseInt(location.hash.slice(1), 10);
+  if (hash >= 1 && hash <= slides.length) i = hash - 1;
+  function show(n) {
+    i = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach((s, k) => s.classList.toggle('active', k === i));
+    document.getElementById('count').textContent = (i + 1) + ' / ' + slides.length;
+    document.getElementById('progress').style.width = ((i + 1) / slides.length * 100) + '%';
+    document.getElementById('prev').disabled = i === 0;
+    document.getElementById('next').disabled = i === slides.length - 1;
+    slides[i].scrollTop = 0;
+    history.replaceState(null, '', '#' + (i + 1));
+  }
+  document.getElementById('prev').onclick = () => show(i - 1);
+  document.getElementById('next').onclick = () => show(i + 1);
+  addEventListener('keydown', (e) => {
+    if (['ArrowRight', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); show(i + 1); }
+    if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); show(i - 1); }
+    if (e.key === 'Home') show(0);
+    if (e.key === 'End') show(slides.length - 1);
+  });
+  show(i);
+</script>
+</body>
+</html>

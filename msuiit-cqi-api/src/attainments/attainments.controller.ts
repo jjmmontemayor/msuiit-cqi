@@ -1,3 +1,4 @@
+import { Can, READ, SCORES } from '../auth/access';
 import {
   Body,
   Controller,
@@ -17,11 +18,13 @@ export class AttainmentsController {
   constructor(private readonly attainmentsService: AttainmentsService) {}
 
   @Post()
+  @Can(SCORES, 'body.enrollmentId:enrollment', 'body.cloId:clo')
   create(@Body() dto: CreateAttainmentDto) {
     return this.attainmentsService.create(dto);
   }
 
   @Get()
+  @Can(READ, 'query.enrollmentId:enrollment', 'query.cloId:clo')
   findAll(
     @Query('enrollmentId') enrollmentId?: string,
     @Query('cloId') cloId?: string,
@@ -30,16 +33,19 @@ export class AttainmentsController {
   }
 
   @Get(':id')
+  @Can(READ, 'param.id:attainment')
   findOne(@Param('id') id: string) {
     return this.attainmentsService.findOne(id);
   }
 
   @Patch(':id')
+  @Can(SCORES, 'param.id:attainment', 'body.enrollmentId:enrollment', 'body.cloId:clo')
   update(@Param('id') id: string, @Body() dto: UpdateAttainmentDto) {
     return this.attainmentsService.update(id, dto);
   }
 
   @Delete(':id')
+  @Can(SCORES, 'param.id:attainment')
   remove(@Param('id') id: string) {
     return this.attainmentsService.remove(id);
   }

@@ -1,4 +1,16 @@
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
+// Server only: it reads the session cookie. Client components may import types
+// from here, not values.
+import { cookies } from 'next/headers';
+import { redirect } from 'next/navigation';
+import { SESSION_COOKIE } from './session';
+
+export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
+
+// Identifies the signed-in user to the API.
+export async function authHeader(): Promise<Record<string, string>> {
+  const token = (await cookies()).get(SESSION_COOKIE)?.value;
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
 
 export class ApiError extends Error {
   constructor(
@@ -19,13 +31,19 @@ export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> 
     // otherwise show stale "nothing set up" messages until a fresh request.
     cache: 'no-store',
     ...init,
-    headers: isFormData
-      ? init?.headers
-      : {
-          'Content-Type': 'application/json',
-          ...init?.headers,
-        },
+    headers: {
+      ...(isFormData ? {} : { 'Content-Type': 'application/json' }),
+      ...(await authHeader()),
+      ...init?.headers,
+    },
   });
+
+  // Page loads go to the sign-in or no-access page. Saves keep the error, so
+  // the form that made them can report it.
+  if ((init?.method ?? 'GET') === 'GET') {
+    if (res.status === 401) redirect('/login');
+    if (res.status === 403) redirect('/no-access');
+  }
 
   if (!res.ok) {
     const body = await res.text();
@@ -45,6 +63,7 @@ export interface Program {
   name: string;
   description: string | null;
   collegeId: string | null;
+  department: string | null;
   yearEstablished: number | null;
   revisionCycleYears: number;
 }
@@ -132,10 +151,6 @@ export interface MappingLevel {
 // display info via this map rather than by a fixed I/P/D code -- a program
 // can have any number of levels with any codes.
 export type LevelsById = Record<string, MappingLevel>;
-
-export function buildLevelsById(mappingLevels: MappingLevel[]): LevelsById {
-  return Object.fromEntries(mappingLevels.map((level) => [level.id, level]));
-}
 
 export interface Cohort {
   id: string;
@@ -307,6 +322,8 @@ export interface AssessmentTask {
   name: string;
   weight: number;
   maxScore: number;
+  // Present when the task counts toward more than one CLO.
+  clos?: { cloId: string; points: number; weight: number }[];
 }
 
 export interface GradeBand {
@@ -339,6 +356,120 @@ export interface LearningPlanEntry {
   methodology: string | null;
   learningResources: string | null;
   assessment: string | null;
+}
+
+export type CqiCycle = 'FIRST' | 'SECOND' | 'CONTINUOUS';
+
+export interface CqiAction {
+  actionTaken: string | null;
+  issue: string | null;
+  suggestion: string | null;
+  outcomes: string | null;
+}
+
+export interface CourseCqiReport {
+  offeringId: string;
+  population: number;
+  clos: {
+    id: string;
+    code: string;
+    description: string;
+    methods: string[];
+    benchmarkScore: number;
+    targetPercentage: number;
+    assessed: number;
+    reached: number;
+    percentage: number | null;
+    targetMet: boolean | null;
+  }[];
+  cycle: CqiCycle;
+  culminatingOutcome: string | null;
+  successFactors: string | null;
+  expectationsMet: string | null;
+  adjustments: string | null;
+  resources: string | null;
+  previousResults: string | null;
+  preparedBy: string | null;
+  endorsedBy: string | null;
+  approvedBy: string | null;
+  actions: CqiAction[];
+  actionsCarriedOver: boolean;
+}
+
+export interface IndicatorCourseResult {
+  courseCode: string;
+  courseTitle: string;
+  methods: string[];
+  benchmarkScore: number;
+  targetPercentage: number;
+  assessed: number;
+  reached: number;
+  percentage: number | null;
+  targetMet: boolean | null;
+  meanScore: number | null;
+}
+
+export interface ProgramOutcome {
+  ploId: string;
+  code: string;
+  description: string;
+  indicators: {
+    code: string;
+    description: string;
+    courses: IndicatorCourseResult[];
+  }[];
+  analysis: string | null;
+  recommendation: string | null;
+}
+
+export interface SurveyItem {
+  cloCode: string | null;
+  text: string;
+}
+
+export interface CourseSurvey {
+  id: string;
+  token: string;
+  type: 'SPECIFIC' | 'GENERIC';
+  isOpen: boolean;
+  responseCount: number;
+  results: (SurveyItem & {
+    responses: number;
+    mean: number | null;
+    percentAgree: number | null;
+  })[];
+  comments: string[];
+}
+
+export interface SurveyForm {
+  courseCode: string;
+  courseTitle: string;
+  termLabel: string;
+  section: string | null;
+  instructorName: string | null;
+  isOpen: boolean;
+  items: SurveyItem[];
+}
+
+export interface ProgramCqiReport {
+  isSaved: boolean;
+  previousChanges: string | null;
+  assessmentRevisions: string | null;
+  submittedBy: string | null;
+  reviewedBy: string | null;
+  approvedBy: string | null;
+  submittedDate: string | null;
+  reviewedDate: string | null;
+  approvedDate: string | null;
+  outcomes: ProgramOutcome[];
+  programName: string;
+  department: string | null;
+  college: string | null;
+  startYear: number | null;
+  endYear: number | null;
+  cycle: CqiCycle;
+  population: number | null;
+  saved: { startYear: number; endYear: number; cycle: CqiCycle }[];
 }
 
 export interface AttainmentUploadResult {

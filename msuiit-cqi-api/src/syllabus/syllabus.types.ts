@@ -35,6 +35,7 @@ export interface SyllabusData {
     name: string;
     weight: number;
     maxScore: number;
+    clos: { cloId: string; points: number; weight: number }[];
   }[];
   // Overrides written on the offering; null/absent falls back to the defaults.
   termText: string | null;

@@ -28,6 +28,17 @@ export const ASSESSMENT_TYPES: [string, boolean][] = [
   ["Final exam", false],
 ];
 
+// Suggested evidence for a CLO; earlier entries from other syllabi are added.
+export const EVIDENCE_REFERENCES = [
+  "Seatworks and quizzes",
+  "MCQ type exam",
+  "Laboratory exercises",
+  "Project with rubric",
+  "Written report with rubric",
+  "Presentation with rubric",
+  "Practical exam",
+];
+
 export const LEARNING_RESOURCES = [
   "Lecture slides",
   "Textbook",

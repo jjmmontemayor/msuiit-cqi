@@ -70,8 +70,8 @@ export async function ProgramSettingsSections({
   return (
     <div className="space-y-6">
       <EditableSection
-        title="Program Name &amp; Code"
-        dataKey={JSON.stringify([program.code, program.name])}
+        title="Program Name, Code &amp; Department"
+        dataKey={JSON.stringify([program.code, program.name, program.department])}
         description={
           <>
             Changing the code changes this program&apos;s public URL (
@@ -83,6 +83,9 @@ export async function ProgramSettingsSections({
           <div className="text-sm">
             <span className="font-medium">{program.code}</span> &mdash;{" "}
             {program.name}
+            <div className="mt-1 text-neutral-500">
+              Department: {program.department || "not set"}
+            </div>
           </div>
         }
       >
@@ -108,6 +111,16 @@ export async function ProgramSettingsSections({
               maxLength={255}
               defaultValue={program.name}
               className="mt-1 block w-full min-w-[20rem] rounded-md border border-neutral-300 px-3 py-1.5 text-sm dark:border-neutral-700 dark:bg-neutral-900"
+            />
+          </label>
+          <label className="text-sm">
+            Department
+            <input
+              name="department"
+              maxLength={255}
+              defaultValue={program.department ?? ""}
+              placeholder="Computer Science"
+              className="mt-1 block w-full min-w-[16rem] rounded-md border border-neutral-300 px-3 py-1.5 text-sm dark:border-neutral-700 dark:bg-neutral-900"
             />
           </label>
           <button

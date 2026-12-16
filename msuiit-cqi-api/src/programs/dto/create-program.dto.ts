@@ -22,6 +22,11 @@ export class CreateProgramDto {
   description?: string;
 
   @IsOptional()
+  @IsString()
+  @MaxLength(255)
+  department?: string | null;
+
+  @IsOptional()
   @IsUUID()
   collegeId?: string | null;
 

@@ -2,18 +2,29 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 
+const allOf = (conditions: Prisma.Sql[]) =>
+  conditions.length > 0
+    ? Prisma.sql`WHERE ${Prisma.join(conditions, ' AND ')}`
+    : Prisma.empty;
+
+// Never an empty list: 'IN ()' is not valid SQL.
+const anyOf = (ids: string[]) => Prisma.join(ids.length ? ids : ['']);
+
 @Injectable()
 export class ReportsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  cloAttainmentByCourse(courseId?: string) {
-    if (courseId) {
-      return this.prisma.$queryRaw(
-        Prisma.sql`SELECT * FROM v_clo_attainment_by_course WHERE course_id = ${courseId} ORDER BY clo_code`,
-      );
+  // `programIds`, when given, limits the rows to those programs' courses.
+  async cloAttainmentByCourse(courseId?: string, programIds?: string[]) {
+    const conditions: Prisma.Sql[] = [];
+    if (courseId) conditions.push(Prisma.sql`course_id = ${courseId}`);
+    if (programIds) {
+      conditions.push(Prisma.sql`course_id IN (
+        SELECT course_id FROM curriculum_courses
+        WHERE program_id IN (${anyOf(programIds)}))`);
     }
     return this.prisma.$queryRaw(
-      Prisma.sql`SELECT * FROM v_clo_attainment_by_course ORDER BY course_code, clo_code`,
+      Prisma.sql`SELECT * FROM v_clo_attainment_by_course ${allOf(conditions)} ORDER BY course_code, clo_code`,
     );
   }
 
@@ -35,14 +46,15 @@ export class ReportsService {
     );
   }
 
-  ploAttainmentByStudent(studentId?: string) {
-    if (studentId) {
-      return this.prisma.$queryRaw(
-        Prisma.sql`SELECT * FROM v_plo_attainment_by_student WHERE student_id = ${studentId} ORDER BY plo_code`,
-      );
+  ploAttainmentByStudent(studentId?: string, programIds?: string[]) {
+    const conditions: Prisma.Sql[] = [];
+    if (studentId) conditions.push(Prisma.sql`student_id = ${studentId}`);
+    if (programIds) {
+      conditions.push(Prisma.sql`student_id IN (
+        SELECT id FROM students WHERE program_id IN (${anyOf(programIds)}))`);
     }
     return this.prisma.$queryRaw(
-      Prisma.sql`SELECT * FROM v_plo_attainment_by_student ORDER BY student_number, plo_code`,
+      Prisma.sql`SELECT * FROM v_plo_attainment_by_student ${allOf(conditions)} ORDER BY student_number, plo_code`,
     );
   }
 

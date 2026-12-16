@@ -13,9 +13,12 @@ export class CohortAdvisersService {
     });
   }
 
-  findAll(cohortId?: string) {
+  findAll(cohortId?: string, programIds?: string[]) {
     return this.prisma.cohortAdviser.findMany({
-      where: cohortId ? { cohortId } : undefined,
+      where: {
+        cohortId,
+        cohort: programIds ? { programId: { in: programIds } } : undefined,
+      },
       include: { faculty: true },
       orderBy: { faculty: { name: 'asc' } },
     });

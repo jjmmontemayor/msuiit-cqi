@@ -4,7 +4,7 @@ import {
   apiFetch,
   ApiError,
   type AcademicTerm,
-  type AssessmentTask,
+  type OfferingBlueprint,
   type Clo,
   type Course,
   type CourseOffering,
@@ -21,7 +21,7 @@ import { ConfirmForm } from "./confirm-form";
 import { DeleteButton, EyeIcon, iconLinkClass } from "@/components/icon-buttons";
 import { LearningPlanTable } from "./learning-plan-table";
 import { AddEntryForm } from "./add-entry-form";
-import { SyllabusPanel } from "./syllabus-panel";
+import { BlueprintPanel, SyllabusPanel } from "./syllabus-panel";
 
 export const dynamic = "force-dynamic";
 
@@ -114,7 +114,7 @@ export default async function AdminCourseSyllabiPage({
       apiFetch<LearningPlanEntry[]>(
         `/learning-plan-entries?courseOfferingId=${selected.id}`,
       ),
-      apiFetch<{ tasks: AssessmentTask[] }>(
+      apiFetch<OfferingBlueprint>(
         `/course-offerings/${selected.id}/blueprint`,
       ),
     ]);
@@ -140,6 +140,13 @@ export default async function AdminCourseSyllabiPage({
             </div>
             </div>
           </div>
+
+          <BlueprintPanel
+            programId={program.id}
+            courseId={course.id}
+            offering={selected}
+            blueprint={blueprint}
+          />
 
           <h3 className="pt-3 text-base font-medium">Learning plan</h3>
           {entries.length === 0 ? (

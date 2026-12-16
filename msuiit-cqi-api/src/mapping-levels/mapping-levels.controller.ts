@@ -1,3 +1,4 @@
+import { CHAIR, Can, READ } from '../auth/access';
 import {
   Body,
   Controller,
@@ -17,21 +18,25 @@ export class MappingLevelsController {
   constructor(private readonly mappingLevelsService: MappingLevelsService) {}
 
   @Post()
+  @Can(CHAIR, 'body.programId:program')
   create(@Body() dto: CreateMappingLevelDto) {
     return this.mappingLevelsService.create(dto);
   }
 
   @Get()
+  @Can(READ, 'query.programId:program')
   findAll(@Query('programId') programId: string) {
     return this.mappingLevelsService.findAll(programId);
   }
 
   @Patch(':id')
+  @Can(CHAIR, 'param.id:mappingLevel', 'body.programId:program')
   update(@Param('id') id: string, @Body() dto: UpdateMappingLevelDto) {
     return this.mappingLevelsService.update(id, dto);
   }
 
   @Delete(':id')
+  @Can(CHAIR, 'param.id:mappingLevel')
   remove(@Param('id') id: string) {
     return this.mappingLevelsService.remove(id);
   }

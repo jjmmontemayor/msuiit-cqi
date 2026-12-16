@@ -15,7 +15,13 @@ export class UploadAttainmentSheetDto {
   @IsUUID()
   programId!: string;
 
-  // The faculty uploading picks an academic year + semester from what an
+  // The syllabus the scores belong to. When given, the term and section
+  // fields below are ignored.
+  @IsOptional()
+  @IsUUID()
+  offeringId?: string;
+
+  // Without a syllabus (multi-course workbook only), the faculty uploading picks an academic year + semester from what an
   // admin has already set up (see AcademicTermsController) -- this is a
   // lookup, not a create. Either pass academicTermId directly, or
   // schoolYearStart/schoolYearEnd/semester for the service to resolve.

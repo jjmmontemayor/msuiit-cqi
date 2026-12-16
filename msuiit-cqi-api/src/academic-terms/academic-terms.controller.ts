@@ -1,3 +1,4 @@
+import { Public } from '../auth/access';
 import {
   Body,
   Controller,
@@ -21,11 +22,13 @@ export class AcademicTermsController {
   }
 
   @Get()
+  @Public()
   findAll() {
     return this.academicTermsService.findAll();
   }
 
   @Get(':id')
+  @Public()
   findOne(@Param('id') id: string) {
     return this.academicTermsService.findOne(id);
   }

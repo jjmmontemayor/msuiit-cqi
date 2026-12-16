@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
+import { API_URL, authHeader } from '@/lib/api';
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
 
 // Streams the syllabus / grading-sheet export from the API to the browser.
 export async function GET(request: Request) {
@@ -14,7 +14,7 @@ export async function GET(request: Request) {
 
   const res = await fetch(
     `${API_URL}/course-offerings/${encodeURIComponent(offeringId)}/export/${kind}?format=${encodeURIComponent(format)}`,
-    { cache: 'no-store' },
+    { cache: 'no-store', headers: await authHeader() },
   );
   if (!res.ok) {
     return NextResponse.json({ error: await res.text() }, { status: res.status });

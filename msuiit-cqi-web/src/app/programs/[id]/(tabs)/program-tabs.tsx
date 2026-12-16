@@ -9,6 +9,7 @@ const TABS = [
   { segment: 'clo-attainments', label: 'CLO Attainments' },
   { segment: 'plo-attainments', label: 'PLO Attainments' },
   { segment: 'evaluations', label: 'Evaluations' },
+  { segment: 'cqi', label: 'CQI Report' },
 ];
 
 export function ProgramTabs({ programCode }: { programCode: string }) {

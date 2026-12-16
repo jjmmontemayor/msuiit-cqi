@@ -1,3 +1,4 @@
+import { AnyProgram, CHAIR, Public } from '../auth/access';
 import {
   Body,
   Controller,
@@ -16,16 +17,19 @@ export class CollegesController {
   constructor(private readonly collegesService: CollegesService) {}
 
   @Post()
+  @AnyProgram(CHAIR)
   create(@Body() dto: CreateCollegeDto) {
     return this.collegesService.create(dto);
   }
 
   @Get()
+  @Public()
   findAll() {
     return this.collegesService.findAll();
   }
 
   @Patch(':id')
+  @AnyProgram(CHAIR)
   update(@Param('id') id: string, @Body() dto: UpdateCollegeDto) {
     return this.collegesService.update(id, dto);
   }

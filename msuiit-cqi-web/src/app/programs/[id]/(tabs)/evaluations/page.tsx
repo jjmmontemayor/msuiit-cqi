@@ -1,3 +1,4 @@
+import { canChairProgram, getMe } from '@/lib/me';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import {
@@ -31,6 +32,7 @@ export default async function EvaluationsPage({
 }) {
   const { id } = await params;
   const program = await getProgram(id);
+  const canEdit = canChairProgram(await getMe(), program.id);
 
   const [plos, evaluations] = await Promise.all([
     apiFetch<PloWithPis[]>(`/plos?programId=${program.id}`),
@@ -49,9 +51,13 @@ export default async function EvaluationsPage({
       {plos.length === 0 ? (
         <p className="text-sm text-neutral-500">
           No PLOs set up for this program yet —{' '}
-          <Link href={`/admin/programs/${program.id}`} className="underline">
-            add some in Admin
-          </Link>
+          {canEdit ? (
+            <Link href={`/admin/programs/${program.id}`} className="underline">
+              add some in Admin
+            </Link>
+          ) : (
+            'an admin needs to add some'
+          )}
           .
         </p>
       ) : (

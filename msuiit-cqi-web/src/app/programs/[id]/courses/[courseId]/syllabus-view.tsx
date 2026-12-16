@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type {
   AssessmentTask,
   CourseOffering,
@@ -89,6 +90,49 @@ export function ReadOnlyLearningPlan({
   );
 }
 
+// The CLO weights and the tasks that make them up, read-only.
+export function AssessmentBlueprint({
+  blueprint,
+}: {
+  blueprint: OfferingBlueprint;
+}) {
+  const included = blueprint.tasks.filter((t) => t.included);
+
+  return (
+    <Block title="Assessment blueprint">
+      {blueprint.clos.length === 0 ? (
+        <p className="text-sm text-neutral-500">No CLOs defined yet.</p>
+      ) : (
+        <ul className="divide-y divide-neutral-200 rounded-md border border-neutral-200 bg-white text-sm dark:divide-neutral-800 dark:border-neutral-800 dark:bg-neutral-950">
+          {blueprint.clos.map(({ clo, setting }) => {
+            const tasks = included.filter((t) => t.cloId === clo.id);
+            return (
+              <li key={clo.id} className="px-3 py-2">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <span>
+                    <span className="font-medium">{clo.code}</span>
+                    <span className="ml-2 text-neutral-600 dark:text-neutral-400">
+                      {clo.description}
+                    </span>
+                  </span>
+                  <span className="text-neutral-500">
+                    Weight: {setting?.weight ?? 0}%
+                  </span>
+                </div>
+                {tasks.length > 0 && (
+                  <p className="mt-1 text-xs text-neutral-500">
+                    {tasks.map((t) => `${t.name} (${t.weight}%)`).join(", ")}
+                  </p>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </Block>
+  );
+}
+
 // Read-only summary of everything else in a syllabus.
 export function SyllabusSummary({
   programId,
@@ -106,7 +150,6 @@ export function SyllabusSummary({
     .split(/\r?\n/)
     .map((r) => r.trim())
     .filter(Boolean);
-  const included = blueprint.tasks.filter((t) => t.included);
 
   return (
     <div className="space-y-6">
@@ -149,38 +192,6 @@ export function SyllabusSummary({
                 {r}
               </li>
             ))}
-          </ul>
-        )}
-      </Block>
-
-      <Block title="Assessment blueprint">
-        {blueprint.clos.length === 0 ? (
-          <p className="text-sm text-neutral-500">No CLOs defined yet.</p>
-        ) : (
-          <ul className="divide-y divide-neutral-200 rounded-md border border-neutral-200 bg-white text-sm dark:divide-neutral-800 dark:border-neutral-800 dark:bg-neutral-950">
-            {blueprint.clos.map(({ clo, setting }) => {
-              const tasks = included.filter((t) => t.cloId === clo.id);
-              return (
-                <li key={clo.id} className="px-3 py-2">
-                  <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <span>
-                      <span className="font-medium">{clo.code}</span>
-                      <span className="ml-2 text-neutral-600 dark:text-neutral-400">
-                        {clo.description}
-                      </span>
-                    </span>
-                    <span className="text-neutral-500">
-                      Weight: {setting?.weight ?? 0}%
-                    </span>
-                  </div>
-                  {tasks.length > 0 && (
-                    <p className="mt-1 text-xs text-neutral-500">
-                      {tasks.map((t) => `${t.name} (${t.weight}%)`).join(", ")}
-                    </p>
-                  )}
-                </li>
-              );
-            })}
           </ul>
         )}
       </Block>
@@ -242,6 +253,12 @@ export function SyllabusSummary({
         >
           Grading sheet (.xlsx)
         </a>
+        <Link
+          href={`/programs/${programId}/courses/${courseId}/cqi?offeringId=${offering.id}`}
+          className={exportLink}
+        >
+          Upload scores &amp; CQI report
+        </Link>
       </div>
     </div>
   );

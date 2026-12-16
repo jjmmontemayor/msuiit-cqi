@@ -16,12 +16,67 @@ function colName(index: number): string {
   return XLSX.utils.encode_col(index);
 }
 
-function orderedTasks(d: SyllabusData) {
-  return d.clos.flatMap((clo) =>
-    d.tasks
-      .filter((t) => t.included && t.cloId === clo.id)
-      .map((task) => ({ clo, task })),
-  );
+type Task = SyllabusData['tasks'][number];
+type Clo = SyllabusData['clos'][number];
+
+// A column of scores entered by the instructor, or a figure worked out from one.
+//  - score: the task's score. A task that counts toward several CLOs is scored
+//    once; `shared` lists those CLOs with their weight within each.
+//  - part: that single score's points for one of those CLOs (score x points / max).
+type Column =
+  | { kind: 'score'; task: Task; clo: Clo; shared: { clo: Clo; weight: number }[] }
+  | { kind: 'part'; task: Task; clo: Clo; points: number; weight: number; score: number };
+
+// Left to right: each CLO's tasks in order. A task shared by several CLOs sits
+// once, under its first CLO, followed by one breakdown column per CLO.
+function columns(d: SyllabusData): Column[] {
+  const out: Column[] = [];
+  for (const clo of d.clos) {
+    for (const task of d.tasks) {
+      if (!task.included || task.cloId !== clo.id) continue;
+      const links = (task.clos ?? [])
+        .map((l) => ({ ...l, clo: d.clos.find((c) => c.id === l.cloId) }))
+        .filter((l): l is typeof l & { clo: Clo } => !!l.clo);
+      if (links.length < 2) {
+        out.push({ kind: 'score', task, clo, shared: [] });
+        continue;
+      }
+      const score = out.length;
+      out.push({
+        kind: 'score',
+        task,
+        clo,
+        shared: links.map((l) => ({ clo: l.clo, weight: l.weight })),
+      });
+      for (const l of links) {
+        out.push({
+          kind: 'part',
+          task,
+          clo: l.clo,
+          points: l.points,
+          weight: l.weight,
+          score,
+        });
+      }
+    }
+  }
+  return out;
+}
+
+// The header cells above one column: [CLO, task, weight, max].
+function heading(c: Column): [string, string, string | number, string | number] {
+  if (c.kind === 'part') {
+    return [`${c.clo.code} points`, `${c.task.name} → ${c.clo.code}`, c.weight, c.points];
+  }
+  if (c.shared.length > 0) {
+    return [
+      c.shared.map((s) => s.clo.code).join(' + '),
+      c.task.name,
+      c.shared.map((s) => s.weight).join(' + '),
+      c.task.maxScore,
+    ];
+  }
+  return [c.clo.code, c.task.name, c.task.weight, c.task.maxScore];
 }
 
 // Recorded but not counted toward any CLO: shown as plain columns at the end.
@@ -61,7 +116,7 @@ export function buildGradingSheetXlsx(
   d: SyllabusData,
   students: SheetStudent[],
 ): Buffer {
-  const ordered = orderedTasks(d);
+  const ordered = columns(d);
   const extras = uncountedTasks(d);
   const taskStart = 2; // columns A, B = student number, name
   const cloCount = d.clos.length;
@@ -75,11 +130,12 @@ export function buildGradingSheetXlsx(
   const taskRow: Cell[] = ['', 'Assessment task'];
   const weightRow: Cell[] = ['', 'Weight within CLO (%)'];
   const maxRow: Cell[] = ['', 'Max score'];
-  for (const { clo, task } of ordered) {
-    cloRow.push(clo.code);
-    taskRow.push(task.name);
-    weightRow.push(task.weight);
-    maxRow.push(task.maxScore);
+  for (const col of ordered) {
+    const [clo, task, weight, max] = heading(col);
+    cloRow.push(clo);
+    taskRow.push(task);
+    weightRow.push(weight);
+    maxRow.push(max);
   }
   // CLO result columns: the weight row carries each CLO's share of the overall score.
   for (const c of d.clos) {
@@ -118,17 +174,43 @@ export function buildGradingSheetXlsx(
 
   rows.forEach((_, i) => {
     const r = firstStudentRow + i + 1;
+    // A breakdown column: the task's single score x this CLO's share of it.
+    ordered.forEach((col, j) => {
+      if (col.kind !== 'part') return;
+      const own = colName(taskStart + j);
+      const score = colName(taskStart + col.score);
+      ws[`${own}${r}`] = {
+        t: 's',
+        v: '',
+        f: `IF(COUNT(${score}${r})=0,"",${score}${r}/${score}$${R_MAX}*${own}$${R_MAX})`,
+      };
+    });
     d.clos.forEach((c, k) => {
-      const idxs = ordered
-        .map((o, j) => (o.clo.id === c.id ? taskStart + j : -1))
-        .filter((j) => j >= 0);
-      if (idxs.length === 0) return;
-      const a = colName(idxs[0]);
-      const b = colName(idxs[idxs.length - 1]);
+      // Each task's share of the CLO: its score (or its points for this CLO)
+      // over the max, times its weight within the CLO.
+      const used = ordered
+        .map((col, j) => ({ col, j }))
+        .filter(({ col }) =>
+          col.kind === 'part'
+            ? col.clo.id === c.id && col.points > 0
+            : col.clo.id === c.id && col.shared.length === 0,
+        );
+      if (used.length === 0) return;
+      const sources = [
+        ...new Set(
+          used.map(({ col, j }) =>
+            colName(taskStart + (col.kind === 'part' ? col.score : j)),
+          ),
+        ),
+      ];
+      const terms = used.map(({ j }) => {
+        const x = colName(taskStart + j);
+        return `N(${x}${r})/${x}$${R_MAX}*${x}$${R_WEIGHT}`;
+      });
       ws[`${colName(cloResultStart + k)}${r}`] = {
         t: 's',
         v: '',
-        f: `IF(COUNT(${a}${r}:${b}${r})=0,"",SUMPRODUCT(${a}${r}:${b}${r}/${a}$${R_MAX}:${b}$${R_MAX},${a}$${R_WEIGHT}:${b}$${R_WEIGHT}))`,
+        f: `IF(COUNT(${sources.map((x) => x + r).join(',')})=0,"",${terms.join('+')})`,
       };
     });
     if (cloCount === 0) return;
@@ -190,7 +272,7 @@ export function buildGradingSheetCsv(
   d: SyllabusData,
   students: SheetStudent[],
 ): string {
-  const ordered = orderedTasks(d);
+  const ordered = columns(d).map((col) => ({ col, head: heading(col) }));
   const extras = uncountedTasks(d);
   const csv = (s: string | number) => {
     const v = String(s);
@@ -200,16 +282,16 @@ export function buildGradingSheetCsv(
   const lines = [
     line([`${d.course.code} — ${d.course.title}`]),
     line([termLine(d)]),
-    line(['', 'CLO', ...ordered.map((o) => o.clo.code), ...extras.map(() => 'Not counted')]),
-    line(['', 'Assessment task', ...ordered.map((o) => o.task.name), ...extras.map((t) => t.name)]),
-    line(['', 'Weight within CLO (%)', ...ordered.map((o) => o.task.weight), ...extras.map(() => '')]),
-    line(['', 'Max score', ...ordered.map((o) => o.task.maxScore), ...extras.map((t) => t.maxScore)]),
+    line(['', 'CLO', ...ordered.map((o) => o.head[0]), ...extras.map(() => 'Not counted')]),
+    line(['', 'Assessment task', ...ordered.map((o) => o.head[1]), ...extras.map((t) => t.name)]),
+    line(['', 'Weight within CLO (%)', ...ordered.map((o) => o.head[2]), ...extras.map(() => '')]),
+    line(['', 'Max score', ...ordered.map((o) => o.head[3]), ...extras.map((t) => t.maxScore)]),
     line([
       '',
       'CLO weight in overall (%)',
       ...d.clos.map((c) => `${c.code}=${c.weight}`),
     ]),
-    line(['Student ID Number', 'Student Name', ...ordered.map((o) => o.task.name), ...extras.map((t) => t.name)]),
+    line(['Student ID Number', 'Student Name', ...ordered.map((o) => o.head[1]), ...extras.map((t) => t.name)]),
   ];
   for (const s of studentRows(students)) {
     lines.push(line([s.studentNumber, s.name]));

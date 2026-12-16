@@ -5,6 +5,8 @@ import { AppService } from './app.service';
 import { PrismaModule } from './prisma/prisma.module';
 import { CollegesModule } from './colleges/colleges.module';
 import { SyllabusModule } from './syllabus/syllabus.module';
+import { CqiModule } from './cqi/cqi.module';
+import { SurveyModule } from './survey/survey.module';
 import { ProgramsModule } from './programs/programs.module';
 import { CoursesModule } from './courses/courses.module';
 import { CurriculumCoursesModule } from './curriculum-courses/curriculum-courses.module';
@@ -37,6 +39,8 @@ import { AuthModule } from './auth/auth.module';
     PrismaModule,
     ProgramsModule,
     SyllabusModule,
+    CqiModule,
+    SurveyModule,
     CollegesModule,
     CoursesModule,
     CurriculumCoursesModule,

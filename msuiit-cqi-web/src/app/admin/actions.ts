@@ -172,7 +172,7 @@ export async function updateProgramIdentity(programId: string, formData: FormDat
 
   await apiFetch(`/programs/${programId}`, {
     method: 'PATCH',
-    body: JSON.stringify({ code, name }),
+    body: JSON.stringify({ code, name, department: str(formData, 'department') || null }),
   });
 
   revalidatePath(`/admin/programs/${programId}`, 'layout');
@@ -695,6 +695,34 @@ export async function resetGradeScale(
   revalidateLearningPlan(programId, courseId);
 }
 
+// Which CLOs one task counts toward, with its points and weight for each. The
+// fields are use:<cloId> (checkbox), points:<cloId> and weight:<cloId>.
+export async function setTaskClos(
+  programId: string,
+  courseId: string,
+  taskId: string,
+  primaryCloId: string | null,
+  formData: FormData,
+) {
+  const chosen = [...formData.keys()]
+    .filter((k) => k.startsWith('use:'))
+    .map((k) => k.slice(4));
+  if (chosen.length === 0) return;
+  // The task's own CLO stays first so the list order keeps it as the primary.
+  chosen.sort((a, b) => Number(b === primaryCloId) - Number(a === primaryCloId));
+  await apiFetch(`/assessment-tasks/${taskId}/clos`, {
+    method: 'PUT',
+    body: JSON.stringify({
+      clos: chosen.map((cloId) => ({
+        cloId,
+        points: optInt(formData, `points:${cloId}`) ?? 0,
+        weight: optInt(formData, `weight:${cloId}`) ?? 0,
+      })),
+    }),
+  });
+  revalidateLearningPlan(programId, courseId);
+}
+
 export async function addAssessmentTask(
   programId: string,
   courseId: string,
@@ -1129,6 +1157,9 @@ export async function uploadAttainmentSheet(
   apiForm.set('file', file);
   apiForm.set('programId', programId);
 
+  const offeringId = str(formData, 'offeringId');
+  if (offeringId) apiForm.set('offeringId', offeringId);
+
   const schoolYear = str(formData, 'schoolYear');
   const [schoolYearStart, schoolYearEnd] = schoolYear.split('-');
   if (schoolYearStart) apiForm.set('schoolYearStart', schoolYearStart);
@@ -1148,9 +1179,10 @@ export async function uploadAttainmentSheet(
     revalidateCoursePaths(programId, courseId);
     revalidatePath(`/programs/${programId}/clo-attainments`);
     revalidatePath(`/programs/${programId}/plo-attainments`);
+    revalidatePath(`/programs/${programId}/courses/${courseId}/cqi`);
     return result;
   } catch (err) {
-    return { error: err instanceof ApiError ? err.message : 'Upload failed.' };
+    return { error: err instanceof ApiError ? mappingLevelErrorMessage(err) : 'Upload failed.' };
   }
 }
 

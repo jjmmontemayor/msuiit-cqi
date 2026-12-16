@@ -11,12 +11,17 @@ import {
   saveGradeScale,
   saveOfferingClo,
   setAssessmentClo,
+  setTaskClos,
   updateAssessmentTask,
   updateOfferingSignatories,
   updateOfferingSyllabusDetails,
 } from "../../../../../actions";
 import { AutoSubmitInput } from "@/components/auto-submit-input";
 import { TaxonomyPicker } from "./taxonomy-picker";
+import { EvidencePicker } from "./evidence-picker";
+import { WeightInput } from "@/components/weight-input";
+import { TaskClosEditor } from "./task-clos-editor";
+import { EVIDENCE_REFERENCES } from "./presets";
 import { ReferencesList } from "./references-list";
 import { AutoSubmitTextarea } from "@/components/auto-submit-textarea";
 import { AutoSubmitSelect } from "@/components/auto-submit-select";
@@ -42,7 +47,332 @@ const SEMESTER_NAMES = {
 const exportLink =
   "rounded-md border border-neutral-300 px-3 py-1.5 text-sm hover:bg-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-900";
 
-// Syllabus details, the assessment blueprint and the exports for one offering.
+// CLO weights and assessment tasks for one offering. Shown on its own, ahead
+// of the learning plan.
+export async function BlueprintPanel({
+  programId,
+  courseId,
+  offering,
+  blueprint,
+}: {
+  programId: string;
+  courseId: string;
+  offering: CourseOffering;
+  blueprint: OfferingBlueprint;
+}) {
+  const earlier = await apiFetch<string[]>(
+    "/course-offerings/evidence-references",
+  ).catch(() => []);
+  const evidenceOptions = [...new Set([...EVIDENCE_REFERENCES, ...earlier])].sort(
+    (a, b) => a.localeCompare(b),
+  );
+  const cloWeightTotal = blueprint.clos.reduce(
+    (sum, { setting }) => sum + (setting?.weight ?? 0),
+    0,
+  );
+  const unassigned = blueprint.tasks.filter((t) => t.included && !t.cloId);
+  const excluded = blueprint.tasks.filter((t) => !t.included);
+  // A task shared with other CLOs weighs differently in each one.
+  const taskTotal = (cloId: string) =>
+    blueprint.tasks
+      .filter(
+        (t) =>
+          t.included &&
+          (t.cloId === cloId || t.clos?.some((l) => l.cloId === cloId)),
+      )
+      .reduce(
+        (sum, t) =>
+          sum + (t.clos?.find((l) => l.cloId === cloId)?.weight ?? t.weight),
+        0,
+      );
+
+  return (
+      <details className="rounded-md border border-neutral-200 dark:border-neutral-800">
+        <summary className="cursor-pointer select-none px-3 py-2 text-sm font-medium">
+          Assessment blueprint (CLO weights &amp; assessment tasks)
+        </summary>
+        <div className="space-y-4 border-t border-neutral-200 p-3 dark:border-neutral-800">
+          {blueprint.clos.length === 0 ? (
+            <p className="text-sm text-neutral-500">
+              No CLOs defined yet for this course.
+            </p>
+          ) : (
+            <>
+              <p className="text-xs text-neutral-500">
+                Pick the assessments that compute each CLO. A CLO&apos;s tasks
+                should total 100%, and the CLO weights should total 100%.
+                Changes save when you leave a field.
+              </p>
+              {cloWeightTotal !== 100 && (
+                <p className="text-xs text-amber-600 dark:text-amber-400">
+                  CLO weights total {cloWeightTotal}% (should be 100%).
+                </p>
+              )}
+
+              {blueprint.clos.map(({ clo, setting }) => {
+                const tasks = blueprint.tasks.filter(
+                  (t) => t.included && t.cloId === clo.id,
+                );
+                const total = taskTotal(clo.id);
+                // Tasks that belong to another CLO but count here too.
+                const sharedIn = blueprint.tasks.filter(
+                  (t) =>
+                    t.included &&
+                    t.cloId !== clo.id &&
+                    t.clos?.some((l) => l.cloId === clo.id),
+                );
+                return (
+                  <div
+                    key={clo.id}
+                    className="space-y-2 rounded-md border border-neutral-200 p-3 dark:border-neutral-800"
+                  >
+                    <form
+                      action={saveOfferingClo.bind(
+                        null,
+                        programId,
+                        courseId,
+                        offering.id,
+                        clo.id,
+                      )}
+                      className="grid gap-2 sm:grid-cols-6"
+                    >
+                      <div className="text-sm sm:col-span-6">
+                        <span className="font-medium">{clo.code}</span>
+                      </div>
+                      <label className="text-xs sm:col-span-6">
+                        Learning outcome text in this syllabus
+                        <AutoSubmitTextarea
+                          name="description"
+                          rows={2}
+                          defaultValue={setting?.description ?? ""}
+                          placeholder={clo.description}
+                          className={cellInput}
+                        />
+                      </label>
+                      <label className="text-xs">
+                        CLO weight (%)
+                        <AutoSubmitInput
+                          name="weight"
+                          type="number"
+                          min={0}
+                          max={100}
+                          defaultValue={setting?.weight ?? 0}
+                          className={cellInput}
+                        />
+                      </label>
+                      <label className="text-xs sm:col-span-2">
+                        Learning taxonomy (Bloom&apos;s)
+                        <TaxonomyPicker
+                          name="taxonomy"
+                          defaultValue={setting?.taxonomy ?? ""}
+                          className={cellInput}
+                        />
+                      </label>
+                      <label className="text-xs sm:col-span-3">
+                        Rubric / evidence reference
+                        <EvidencePicker
+                          name="evidenceReference"
+                          defaultValue={setting?.evidenceReference ?? ""}
+                          options={evidenceOptions}
+                          placeholder="Search or add, e.g. Seatworks and quizzes"
+                          className={cellInput}
+                        />
+                      </label>
+                    </form>
+
+                    {tasks.length > 0 && (
+                      <div className="space-y-1">
+                        <div className="grid grid-cols-[1fr_5rem_5rem_2rem] gap-2 text-xs text-neutral-500">
+                          <span>Assessment task</span>
+                          <span>Weight (%)</span>
+                          <span>Max score</span>
+                          <span />
+                        </div>
+                        {tasks.map((t) => (
+                          <div key={t.id} className="space-y-1">
+                          <form
+                            action={updateAssessmentTask.bind(
+                              null,
+                              programId,
+                              courseId,
+                              t.id,
+                            )}
+                            className="grid grid-cols-[1fr_5rem_5rem_2rem] items-center gap-2"
+                          >
+                            <AutoSubmitInput
+                              name="name"
+                              defaultValue={t.name}
+                              required
+                              className={cellInput}
+                            />
+                            <WeightInput
+                              name="weight"
+                              defaultValue={t.weight}
+                              max={100 - (total - t.weight)}
+                              label={t.name}
+                              autoSubmit
+                              className={cellInput}
+                            />
+                            <AutoSubmitInput
+                              name="maxScore"
+                              type="number"
+                              min={1}
+                              defaultValue={t.maxScore}
+                              className={cellInput}
+                            />
+                            <DeleteButton
+                              title="Delete task"
+                              formAction={deleteAssessmentTask.bind(
+                                null,
+                                programId,
+                                courseId,
+                                t.id,
+                              )}
+                            />
+                          </form>
+                          <TaskClosEditor
+                            key={JSON.stringify(t.clos ?? [])}
+                            action={setTaskClos.bind(null, programId, courseId, t.id, t.cloId)}
+                            maxScore={t.maxScore}
+                            clos={blueprint.clos.map(({ clo }) => ({
+                              id: clo.id,
+                              code: clo.code,
+                              weightLeft:
+                                100 -
+                                blueprint.tasks
+                                  .filter(
+                                    (o) =>
+                                      o.included &&
+                                      o.id !== t.id &&
+                                      (o.cloId === clo.id ||
+                                        o.clos?.some((l) => l.cloId === clo.id)),
+                                  )
+                                  .reduce(
+                                    (sum, o) =>
+                                      sum +
+                                      (o.clos?.find((l) => l.cloId === clo.id)?.weight ??
+                                        o.weight),
+                                    0,
+                                  ),
+                            }))}
+                            current={Object.fromEntries(
+                              (t.clos && t.clos.length > 1
+                                ? t.clos
+                                : t.cloId
+                                  ? [{ cloId: t.cloId, points: t.maxScore, weight: t.weight }]
+                                  : []
+                              ).map((l) => [l.cloId, { points: l.points, weight: l.weight }]),
+                            )}
+                          />
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    {sharedIn.map((t) => {
+                      const link = t.clos?.find((l) => l.cloId === clo.id);
+                      return (
+                        <p key={t.id} className="text-xs text-neutral-500">
+                          Shared: {t.name} &mdash; {link?.weight}% of {clo.code},{" "}
+                          {link?.points} of {t.maxScore} points (set under its first CLO)
+                        </p>
+                      );
+                    })}
+                    {(tasks.length > 0 || sharedIn.length > 0) && total !== 100 && (
+                      <p className="text-xs text-amber-600 dark:text-amber-400">
+                        {clo.code} tasks total {total}% (should be 100%).
+                      </p>
+                    )}
+
+                    <form
+                      action={addAssessmentTask.bind(
+                        null,
+                        programId,
+                        courseId,
+                        offering.id,
+                      )}
+                      className="grid grid-cols-[1fr_5rem_5rem_auto] items-end gap-2"
+                    >
+                      <input type="hidden" name="cloId" value={clo.id} />
+                      <label className="text-xs">
+                        New task
+                        <input
+                          name="name"
+                          required
+                          placeholder="Quiz 1"
+                          className={cellInput}
+                        />
+                      </label>
+                      <label className="text-xs">
+                        Weight (%)
+                        <WeightInput
+                          name="weight"
+                          defaultValue={0}
+                          max={100 - total}
+                          label={clo.code}
+                          className={cellInput}
+                        />
+                      </label>
+                      <label className="text-xs">
+                        Max score
+                        <input
+                          name="maxScore"
+                          type="number"
+                          min={1}
+                          defaultValue={100}
+                          className={cellInput}
+                        />
+                      </label>
+                      <button
+                        type="submit"
+                        className="rounded-md border border-neutral-300 px-3 py-1 text-sm hover:bg-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-900"
+                      >
+                        Add task
+                      </button>
+                    </form>
+                  </div>
+                );
+              })}
+
+              {unassigned.length > 0 && (
+                <div className="space-y-2 rounded-md border border-amber-300 p-3 dark:border-amber-800">
+                  <p className="text-xs text-amber-700 dark:text-amber-400">
+                    Counted assessments without a CLO. Pick a CLO so they feed
+                    its score; until then they appear as uncounted columns in
+                    the grading sheet.
+                  </p>
+                  {unassigned.map((t) => (
+                    <form
+                      key={t.id}
+                      action={setAssessmentClo.bind(null, programId, courseId, t.id)}
+                      className="flex items-center gap-2 text-sm"
+                    >
+                      <span className="min-w-32">{t.name}</span>
+                      <AutoSubmitSelect name="cloId" defaultValue="" className={cellInput}>
+                        <option value="">No CLO</option>
+                        {blueprint.clos.map(({ clo }) => (
+                          <option key={clo.id} value={clo.id}>
+                            {clo.code}
+                          </option>
+                        ))}
+                      </AutoSubmitSelect>
+                    </form>
+                  ))}
+                </div>
+              )}
+              {excluded.length > 0 && (
+                <p className="text-xs text-neutral-500">
+                  Not counted toward CLO computation:{" "}
+                  {excluded.map((t) => t.name).join(", ")}
+                </p>
+              )}
+            </>
+          )}
+        </div>
+      </details>
+  );
+}
+
+// Syllabus details and the exports for one offering.
 export async function SyllabusPanel({
   programId,
   courseId,
@@ -81,17 +411,6 @@ export async function SyllabusPanel({
       ? [...MODALITIES, offering.modality]
       : MODALITIES;
   const base = `/admin/programs/${programId}/courses/${courseId}/learning-plan/export?offeringId=${offering.id}`;
-
-  const cloWeightTotal = blueprint.clos.reduce(
-    (sum, { setting }) => sum + (setting?.weight ?? 0),
-    0,
-  );
-  const unassigned = blueprint.tasks.filter((t) => t.included && !t.cloId);
-  const excluded = blueprint.tasks.filter((t) => !t.included);
-  const taskTotal = (cloId: string) =>
-    blueprint.tasks
-      .filter((t) => t.included && t.cloId === cloId)
-      .reduce((sum, t) => sum + t.weight, 0);
 
   return (
     <div className="space-y-4 rounded-md border border-neutral-200 p-4 dark:border-neutral-800">
@@ -322,238 +641,6 @@ export async function SyllabusPanel({
             </button>
           </div>
         </form>
-      </details>
-
-      <details className="rounded-md border border-neutral-200 dark:border-neutral-800">
-        <summary className="cursor-pointer select-none px-3 py-2 text-sm font-medium">
-          Assessment blueprint (CLO weights &amp; assessment tasks)
-        </summary>
-        <div className="space-y-4 border-t border-neutral-200 p-3 dark:border-neutral-800">
-          {blueprint.clos.length === 0 ? (
-            <p className="text-sm text-neutral-500">
-              No CLOs defined yet for this course.
-            </p>
-          ) : (
-            <>
-              <p className="text-xs text-neutral-500">
-                Pick the assessments that compute each CLO. A CLO&apos;s tasks
-                should total 100%, and the CLO weights should total 100%.
-                Changes save when you leave a field.
-              </p>
-              {cloWeightTotal !== 100 && (
-                <p className="text-xs text-amber-600 dark:text-amber-400">
-                  CLO weights total {cloWeightTotal}% (should be 100%).
-                </p>
-              )}
-
-              {blueprint.clos.map(({ clo, setting }) => {
-                const tasks = blueprint.tasks.filter(
-                  (t) => t.included && t.cloId === clo.id,
-                );
-                const total = taskTotal(clo.id);
-                return (
-                  <div
-                    key={clo.id}
-                    className="space-y-2 rounded-md border border-neutral-200 p-3 dark:border-neutral-800"
-                  >
-                    <form
-                      action={saveOfferingClo.bind(
-                        null,
-                        programId,
-                        courseId,
-                        offering.id,
-                        clo.id,
-                      )}
-                      className="grid gap-2 sm:grid-cols-6"
-                    >
-                      <div className="text-sm sm:col-span-6">
-                        <span className="font-medium">{clo.code}</span>
-                      </div>
-                      <label className="text-xs sm:col-span-6">
-                        Learning outcome text in this syllabus
-                        <AutoSubmitTextarea
-                          name="description"
-                          rows={2}
-                          defaultValue={setting?.description ?? ""}
-                          placeholder={clo.description}
-                          className={cellInput}
-                        />
-                      </label>
-                      <label className="text-xs">
-                        CLO weight (%)
-                        <AutoSubmitInput
-                          name="weight"
-                          type="number"
-                          min={0}
-                          max={100}
-                          defaultValue={setting?.weight ?? 0}
-                          className={cellInput}
-                        />
-                      </label>
-                      <label className="text-xs sm:col-span-2">
-                        Learning taxonomy (Bloom&apos;s)
-                        <TaxonomyPicker
-                          name="taxonomy"
-                          defaultValue={setting?.taxonomy ?? ""}
-                          className={cellInput}
-                        />
-                      </label>
-                      <label className="text-xs sm:col-span-3">
-                        Rubric / evidence reference
-                        <AutoSubmitInput
-                          name="evidenceReference"
-                          defaultValue={setting?.evidenceReference ?? ""}
-                          placeholder="Seatworks and quizzes, MCQ type exam"
-                          className={cellInput}
-                        />
-                      </label>
-                    </form>
-
-                    {tasks.length > 0 && (
-                      <div className="space-y-1">
-                        <div className="grid grid-cols-[1fr_5rem_5rem_2rem] gap-2 text-xs text-neutral-500">
-                          <span>Assessment task</span>
-                          <span>Weight (%)</span>
-                          <span>Max score</span>
-                          <span />
-                        </div>
-                        {tasks.map((t) => (
-                          <form
-                            key={t.id}
-                            action={updateAssessmentTask.bind(
-                              null,
-                              programId,
-                              courseId,
-                              t.id,
-                            )}
-                            className="grid grid-cols-[1fr_5rem_5rem_2rem] items-center gap-2"
-                          >
-                            <AutoSubmitInput
-                              name="name"
-                              defaultValue={t.name}
-                              required
-                              className={cellInput}
-                            />
-                            <AutoSubmitInput
-                              name="weight"
-                              type="number"
-                              min={0}
-                              max={100}
-                              defaultValue={t.weight}
-                              className={cellInput}
-                            />
-                            <AutoSubmitInput
-                              name="maxScore"
-                              type="number"
-                              min={1}
-                              defaultValue={t.maxScore}
-                              className={cellInput}
-                            />
-                            <DeleteButton
-                              title="Delete task"
-                              formAction={deleteAssessmentTask.bind(
-                                null,
-                                programId,
-                                courseId,
-                                t.id,
-                              )}
-                            />
-                          </form>
-                        ))}
-                      </div>
-                    )}
-                    {tasks.length > 0 && total !== 100 && (
-                      <p className="text-xs text-amber-600 dark:text-amber-400">
-                        {clo.code} tasks total {total}% (should be 100%).
-                      </p>
-                    )}
-
-                    <form
-                      action={addAssessmentTask.bind(
-                        null,
-                        programId,
-                        courseId,
-                        offering.id,
-                      )}
-                      className="grid grid-cols-[1fr_5rem_5rem_auto] items-end gap-2"
-                    >
-                      <input type="hidden" name="cloId" value={clo.id} />
-                      <label className="text-xs">
-                        New task
-                        <input
-                          name="name"
-                          required
-                          placeholder="Quiz 1"
-                          className={cellInput}
-                        />
-                      </label>
-                      <label className="text-xs">
-                        Weight (%)
-                        <input
-                          name="weight"
-                          type="number"
-                          min={0}
-                          max={100}
-                          defaultValue={0}
-                          className={cellInput}
-                        />
-                      </label>
-                      <label className="text-xs">
-                        Max score
-                        <input
-                          name="maxScore"
-                          type="number"
-                          min={1}
-                          defaultValue={100}
-                          className={cellInput}
-                        />
-                      </label>
-                      <button
-                        type="submit"
-                        className="rounded-md border border-neutral-300 px-3 py-1 text-sm hover:bg-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-900"
-                      >
-                        Add task
-                      </button>
-                    </form>
-                  </div>
-                );
-              })}
-
-              {unassigned.length > 0 && (
-                <div className="space-y-2 rounded-md border border-amber-300 p-3 dark:border-amber-800">
-                  <p className="text-xs text-amber-700 dark:text-amber-400">
-                    Counted assessments without a CLO. Pick a CLO so they feed
-                    its score; until then they appear as uncounted columns in
-                    the grading sheet.
-                  </p>
-                  {unassigned.map((t) => (
-                    <form
-                      key={t.id}
-                      action={setAssessmentClo.bind(null, programId, courseId, t.id)}
-                      className="flex items-center gap-2 text-sm"
-                    >
-                      <span className="min-w-32">{t.name}</span>
-                      <AutoSubmitSelect name="cloId" defaultValue="" className={cellInput}>
-                        <option value="">No CLO</option>
-                        {blueprint.clos.map(({ clo }) => (
-                          <option key={clo.id} value={clo.id}>
-                            {clo.code}
-                          </option>
-                        ))}
-                      </AutoSubmitSelect>
-                    </form>
-                  ))}
-                </div>
-              )}
-              {excluded.length > 0 && (
-                <p className="text-xs text-neutral-500">
-                  Not counted toward CLO computation:{" "}
-                  {excluded.map((t) => t.name).join(", ")}
-                </p>
-              )}
-            </>
-          )}
-        </div>
       </details>
 
       <details className="rounded-md border border-neutral-200 dark:border-neutral-800">

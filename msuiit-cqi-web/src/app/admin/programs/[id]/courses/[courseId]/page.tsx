@@ -6,6 +6,7 @@ import {
   type AcademicTerm,
   type Clo,
   type Course,
+  type CourseOffering,
   type CurriculumCourse,
   type CurriculumVersion,
   type Program,
@@ -61,12 +62,14 @@ export default async function AdminCourseClosPage({
     curriculumCourses,
     curriculumVersions,
     academicTerms,
+    offerings,
   ] = await Promise.all([
     getProgram(id),
     getCourse(courseId),
     apiFetch<CurriculumCourse[]>(`/curriculum-courses?programId=${id}`),
     apiFetch<CurriculumVersion[]>(`/curriculum-versions?programId=${id}`),
     apiFetch<AcademicTerm[]>("/academic-terms"),
+    apiFetch<CourseOffering[]>(`/course-offerings?courseId=${courseId}`),
   ]);
 
   const otherCourses = curriculumCourses
@@ -405,6 +408,7 @@ export default async function AdminCourseClosPage({
             programId={program.id}
             courseId={course.id}
             academicTerms={academicTerms}
+            offerings={offerings}
           />
         </div>
       </section>

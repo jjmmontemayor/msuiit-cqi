@@ -1,3 +1,4 @@
+import { CHAIR, Can, READ } from '../auth/access';
 import {
   Body,
   Controller,
@@ -18,11 +19,13 @@ export class ClosController {
   constructor(private readonly closService: ClosService) {}
 
   @Post()
+  @Can(CHAIR, 'body.courseId:course', 'body.curriculumVersionId:curriculumVersion')
   create(@Body() dto: CreateCloDto) {
     return this.closService.create(dto);
   }
 
   @Get()
+  @Can(READ, 'query.courseId:course', 'query.curriculumVersionId:curriculumVersion')
   findAll(
     @Query('courseId') courseId?: string,
     @Query('curriculumVersionId') curriculumVersionId?: string,
@@ -31,21 +34,25 @@ export class ClosController {
   }
 
   @Get(':id')
+  @Can(READ, 'param.id:clo')
   findOne(@Param('id') id: string) {
     return this.closService.findOne(id);
   }
 
   @Patch(':id')
+  @Can(CHAIR, 'param.id:clo', 'body.courseId:course', 'body.curriculumVersionId:curriculumVersion')
   update(@Param('id') id: string, @Body() dto: UpdateCloDto) {
     return this.closService.update(id, dto);
   }
 
   @Delete(':id')
+  @Can(CHAIR, 'param.id:clo')
   remove(@Param('id') id: string) {
     return this.closService.remove(id);
   }
 
   @Post(':id/duplicate')
+  @Can(CHAIR, 'param.id:clo', 'body.curriculumVersionId:curriculumVersion')
   duplicate(@Param('id') id: string, @Body() dto: DuplicateCloDto) {
     return this.closService.duplicateToVersion(id, dto);
   }

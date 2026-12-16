@@ -1,6 +1,6 @@
 // Helpers for writing text into Typst markup safely.
 
-const SPECIAL = /[\#$*_`@<>[\]~/]/g;
+const SPECIAL = /[\\#$*_`@<>[\]~/]/g;
 
 // Escape user text for use inside Typst content (e.g. a table cell `[...]`).
 export function esc(text: string | null | undefined): string {

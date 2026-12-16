@@ -11,9 +11,19 @@ export class EvaluationsService {
     return this.prisma.piEvaluation.create({ data: dto });
   }
 
-  findAll(params: { piId?: string; cohortId?: string }) {
+  findAll(params: {
+    piId?: string;
+    cohortId?: string;
+    programIds?: string[];
+  }) {
     return this.prisma.piEvaluation.findMany({
-      where: { piId: params.piId, cohortId: params.cohortId },
+      where: {
+        piId: params.piId,
+        cohortId: params.cohortId,
+        pi: params.programIds
+          ? { plo: { programId: { in: params.programIds } } }
+          : undefined,
+      },
       include: { pi: true, cohort: true },
     });
   }

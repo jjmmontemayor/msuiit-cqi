@@ -1,3 +1,4 @@
+import { AnyProgram, Can, CHAIR, Public } from '../auth/access';
 import {
   Body,
   Controller,
@@ -17,11 +18,13 @@ export class CoursesController {
   constructor(private readonly coursesService: CoursesService) {}
 
   @Post()
+  @AnyProgram(CHAIR)
   create(@Body() dto: CreateCourseDto) {
     return this.coursesService.create(dto);
   }
 
   @Get()
+  @Public()
   findAll(
     @Query('programId') programId?: string,
     @Query('cohortId') cohortId?: string,
@@ -35,6 +38,7 @@ export class CoursesController {
   }
 
   @Get(':id')
+  @Public()
   findOne(
     @Param('id') id: string,
     @Query('cohortId') cohortId?: string,
@@ -44,6 +48,7 @@ export class CoursesController {
   }
 
   @Patch(':id')
+  @Can(CHAIR, 'param.id:course')
   update(@Param('id') id: string, @Body() dto: UpdateCourseDto) {
     return this.coursesService.update(id, dto);
   }

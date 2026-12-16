@@ -25,6 +25,18 @@ export class CourseOfferingsService {
   }
 
   // archived: 'exclude' (default), 'include' or 'only'.
+  async evidenceReferences() {
+    const rows = await this.prisma.offeringClo.findMany({
+      where: { evidenceReference: { not: null } },
+      select: { evidenceReference: true },
+      distinct: ['evidenceReference'],
+    });
+    return rows
+      .map((r) => r.evidenceReference?.trim() ?? '')
+      .filter(Boolean)
+      .sort((a, b) => a.localeCompare(b));
+  }
+
   findAll(params: {
     courseId?: string;
     academicTermId?: string;

@@ -14,6 +14,7 @@ export function PiLevelCell({
   initialAssessmentMethod,
   mappingLevels,
   levelColors,
+  readOnly = false,
 }: {
   programCode: string;
   curriculumVersionId: string;
@@ -23,6 +24,7 @@ export function PiLevelCell({
   initialAssessmentMethod: string | null;
   mappingLevels: MappingLevel[];
   levelColors: LevelColorsById;
+  readOnly?: boolean;
 }) {
   const [mappingLevelId, setMappingLevelId] = useState(initialMappingLevelId);
   const [assessmentMethod, setAssessmentMethod] = useState(initialAssessmentMethod ?? '');
@@ -30,6 +32,20 @@ export function PiLevelCell({
   const selectClass = mappingLevelId
     ? (levelColors[mappingLevelId]?.select ?? UNSET_LEVEL_SELECT_CLASSES)
     : UNSET_LEVEL_SELECT_CLASSES;
+
+  if (readOnly) {
+    const level = mappingLevels.find((l) => l.id === mappingLevelId);
+    return (
+      <div className="flex flex-col items-center gap-0.5 py-0.5 text-xs">
+        <span className={`font-medium ${levelColors[mappingLevelId]?.text ?? ''}`}>
+          {level?.displayCode ?? '—'}
+        </span>
+        {level && assessmentMethod && (
+          <span className="text-[10px] text-neutral-500">{assessmentMethod}</span>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col items-center gap-0.5 py-0.5">

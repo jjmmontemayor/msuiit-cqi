@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { canChairProgram, canEditProgram, getMe } from "@/lib/me";
 import { notFound } from "next/navigation";
 import {
   apiFetch,
@@ -20,7 +21,11 @@ import {
   iconLinkClass,
   PencilIcon,
 } from "@/components/icon-buttons";
-import { ReadOnlyLearningPlan, SyllabusSummary } from "./syllabus-view";
+import {
+  AssessmentBlueprint,
+  ReadOnlyLearningPlan,
+  SyllabusSummary,
+} from "./syllabus-view";
 import { CourseInfo } from "./course-info";
 import {
   AddSyllabus,
@@ -30,7 +35,10 @@ import {
 } from "./plan-library";
 import { AddEntryForm } from "@/app/admin/programs/[id]/courses/[courseId]/learning-plan/add-entry-form";
 import { LearningPlanTable } from "@/app/admin/programs/[id]/courses/[courseId]/learning-plan/learning-plan-table";
-import { SyllabusPanel } from "@/app/admin/programs/[id]/courses/[courseId]/learning-plan/syllabus-panel";
+import {
+  BlueprintPanel,
+  SyllabusPanel,
+} from "@/app/admin/programs/[id]/courses/[courseId]/learning-plan/syllabus-panel";
 
 export const dynamic = "force-dynamic";
 
@@ -84,6 +92,9 @@ export default async function CourseDetailsPage({
   // The URL may carry the program code (e.g. BSCS) rather than its id, so resolve
   // the program first and use its real id for the program-scoped queries.
   const program = await getProgram(id);
+  const me = await getMe();
+  const canEdit = canEditProgram(me, program.id);
+  const canChair = canChairProgram(me, program.id);
   const [
     course,
     allOfferings,
@@ -142,16 +153,16 @@ export default async function CourseDetailsPage({
       )
     : null;
   const tasks: AssessmentTask[] = blueprint?.tasks ?? [];
-  const editingSyllabus = edit === "1";
+  const editingSyllabus = canEdit && edit === "1";
 
-  const editingCourse = editCourse === "1";
+  const editingCourse = canChair && editCourse === "1";
   // The page as it is now (open syllabus, edit/copy mode, version), minus the
   // course-edit switch, so editing the course doesn't close the syllabus.
   const keep: Record<string, string> = {};
   if (versionIdParam) keep.curriculumVersionId = versionIdParam;
   if (offeringIdParam) keep.offeringId = offeringIdParam;
-  if (edit) keep.edit = edit;
-  if (copySourceId) keep.copy = copySourceId;
+  if (canEdit && edit) keep.edit = edit;
+  if (canEdit && copySourceId) keep.copy = copySourceId;
   const withQuery = (extra: Record<string, string> = {}) => {
     const q = new URLSearchParams({ ...keep, ...extra }).toString();
     return `/programs/${program.id}/courses/${course.id}${q ? `?${q}` : ""}`;
@@ -171,6 +182,7 @@ export default async function CourseDetailsPage({
           <h1 className="text-2xl font-semibold">
             {course.code} — {course.title}
           </h1>
+          {canChair && (
           <Link
             href={editingCourse ? courseUrl : withQuery({ editCourse: "1" })}
             title={editingCourse ? "Done editing course" : "Edit course description and details"}
@@ -179,6 +191,7 @@ export default async function CourseDetailsPage({
           >
             {editingCourse ? <CheckIcon /> : <PencilIcon />}
           </Link>
+          )}
         </div>
         {!editingCourse && course.description && (
           <p className="mt-1 text-neutral-600 dark:text-neutral-400">
@@ -215,16 +228,18 @@ export default async function CourseDetailsPage({
                 plan, assessments and details.
               </p>
             </div>
-            <AddSyllabus
-              programId={program.id}
-              courseId={course.id}
-              academicTerms={academicTerms}
-            />
+            {canEdit && (
+              <AddSyllabus
+                programId={program.id}
+                courseId={course.id}
+                academicTerms={academicTerms}
+              />
+            )}
           </div>
 
           {offerings.length === 0 ? (
             <p className="mt-2 text-sm text-neutral-500">
-              No syllabus yet &mdash; use &ldquo;Add syllabus&rdquo; above.
+              No syllabus yet{canEdit && <> &mdash; use &ldquo;Add syllabus&rdquo; above</>}.
             </p>
           ) : (
             <PlanLibrary
@@ -233,7 +248,8 @@ export default async function CourseDetailsPage({
               offerings={offerings}
               entryCounts={entryCounts}
               currentId={currentOfferingId}
-              copySourceId={copySourceId}
+              canEdit={canEdit}
+              copySourceId={canEdit ? copySourceId : undefined}
               copyError={copyError === "1"}
               academicTerms={academicTerms}
             />
@@ -265,12 +281,20 @@ export default async function CourseDetailsPage({
                 </div>
               </div>
               <Link
+                href={`/programs/${program.id}/courses/${course.id}/cqi?offeringId=${selectedOffering.id}`}
+                className="inline-flex items-center gap-1.5 rounded-md border border-neutral-300 bg-white px-3 py-1.5 text-sm font-medium hover:bg-neutral-100 dark:border-neutral-700 dark:bg-neutral-950 dark:hover:bg-neutral-900"
+              >
+                {canEdit ? "Upload scores & CQI report" : "CQI report"}
+              </Link>
+              {canEdit && (
+              <Link
                 href={`/programs/${program.id}/courses/${course.id}?offeringId=${selectedOffering.id}${editingSyllabus ? "" : "&edit=1"}`}
                 className="inline-flex items-center gap-1.5 rounded-md border border-neutral-300 bg-white px-3 py-1.5 text-sm font-medium hover:bg-neutral-100 dark:border-neutral-700 dark:bg-neutral-950 dark:hover:bg-neutral-900"
               >
                 {editingSyllabus ? <EyeIcon /> : <PencilIcon />}
                 {editingSyllabus ? "View" : "Edit"}
               </Link>
+              )}
             </div>
           </div>
 
@@ -282,6 +306,15 @@ export default async function CourseDetailsPage({
                 offering={selectedOffering}
                 academicTerms={academicTerms}
               />
+
+              {blueprint && (
+                <BlueprintPanel
+                  programId={program.id}
+                  courseId={course.id}
+                  offering={selectedOffering}
+                  blueprint={blueprint}
+                />
+              )}
 
               <h3 className="pt-3 text-base font-medium">Learning plan</h3>
               {learningPlanEntries.length === 0 ? (
@@ -315,6 +348,7 @@ export default async function CourseDetailsPage({
             </>
           ) : (
             <>
+              {blueprint && <AssessmentBlueprint blueprint={blueprint} />}
               <h3 className="pt-3 text-base font-medium">Learning plan</h3>
               <ReadOnlyLearningPlan
                 entries={learningPlanEntries}
