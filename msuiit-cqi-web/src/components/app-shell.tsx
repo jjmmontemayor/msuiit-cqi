@@ -63,7 +63,7 @@ export function AppShell({
     if (pathCode) localStorage.setItem('pace_program', pathCode);
   }, [pathCode]);
 
-  if (BARE.some((p) => pathname === p.replace(/\/$/, '') || pathname.startsWith(p))) {
+  if (!user || BARE.some((p) => pathname === p.replace(/\/$/, '') || pathname.startsWith(p))) {
     return <main className="w-full flex-1 px-6 py-8">{children}</main>;
   }
 
