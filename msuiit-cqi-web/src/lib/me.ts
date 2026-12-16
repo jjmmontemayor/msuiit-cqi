@@ -91,6 +91,11 @@ export function canChairProgram(me: Me | null, programId: string): boolean {
   return !!me && rankIn(me, programId) >= RANK.FACULTY;
 }
 
+// Locking CLOs: admins and this program's program admins.
+export function canLockClos(me: Me | null, programId: string): boolean {
+  return !!me && rankIn(me, programId) >= RANK.PROGRAM_CHAIR;
+}
+
 // Managing user accounts.
 export function isActingAdmin(me: Me | null): boolean {
   return !!me && me.isAdmin && me.actingAs === 'ADMIN';

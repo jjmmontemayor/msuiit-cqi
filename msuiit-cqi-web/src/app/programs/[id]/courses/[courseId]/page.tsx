@@ -1,5 +1,7 @@
+import { weeksUsed } from "@/lib/weeks";
+import { UserNames } from "@/components/user-names";
 import Link from "next/link";
-import { canChairProgram, canEditProgram, getMe } from "@/lib/me";
+import { canChairProgram, canEditProgram, getMe, canLockClos } from "@/lib/me";
 import { notFound } from "next/navigation";
 import {
   apiFetch,
@@ -171,6 +173,7 @@ export default async function CourseDetailsPage({
 
   return (
     <div className="space-y-8">
+      {canEdit && <UserNames />}
       <div>
         <Link
           href={`/programs/${program.code}`}
@@ -212,6 +215,7 @@ export default async function CourseDetailsPage({
           selectedVersionId={selectedVersionId}
           clos={versionClos}
           editing={editingCourse}
+          canLock={canLockClos(me, program.id)}
           doneHref={courseUrl}
           preserve={keep}
         />
@@ -281,10 +285,10 @@ export default async function CourseDetailsPage({
                 </div>
               </div>
               <Link
-                href={`/programs/${program.id}/courses/${course.id}/cqi?offeringId=${selectedOffering.id}`}
+                href={`/programs/${program.id}/courses/${course.id}/cqi?offeringId=${selectedOffering.id}${editingSyllabus ? "&edit=1" : ""}`}
                 className="inline-flex items-center gap-1.5 rounded-md border border-neutral-300 bg-white px-3 py-1.5 text-sm font-medium hover:bg-neutral-100 dark:border-neutral-700 dark:bg-neutral-950 dark:hover:bg-neutral-900"
               >
-                {canEdit ? "Upload scores & CQI report" : "CQI report"}
+                {editingSyllabus ? "Upload scores & CQI report" : "CQI report"}
               </Link>
               {canEdit && (
               <Link
@@ -334,6 +338,7 @@ export default async function CourseDetailsPage({
                 />
               )}
               <AddEntryForm
+                usedWeeks={weeksUsed(learningPlanEntries)}
                 programId={program.id}
                 courseId={course.id}
                 offeringId={selectedOffering.id}

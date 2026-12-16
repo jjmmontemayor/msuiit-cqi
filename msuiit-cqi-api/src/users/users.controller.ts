@@ -2,8 +2,9 @@ import { Body, Controller, Get, Param, Patch, Post } from '@nestjs/common';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { UsersService } from './users.service';
+import { SignedIn } from '../auth/access';
 
-// No access rules here: that makes every route admin-only.
+// Routes without an access rule are admin-only.
 @Controller('users')
 export class UsersController {
   constructor(private readonly usersService: UsersService) {}
@@ -16,6 +17,13 @@ export class UsersController {
   @Get()
   findAll() {
     return this.usersService.findAll();
+  }
+
+  // Names only, for suggesting signatories.
+  @Get('names')
+  @SignedIn()
+  names() {
+    return this.usersService.names();
   }
 
   @Get(':id')

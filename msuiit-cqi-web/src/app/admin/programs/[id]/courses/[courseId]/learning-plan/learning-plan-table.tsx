@@ -7,6 +7,7 @@ import {
   reorderLearningPlanEntries,
 } from "../../../../../actions";
 import type { AssessmentTask, Clo, LearningPlanEntry } from "@/lib/api";
+import { weeksUsed } from "@/lib/weeks";
 import { EntryForm } from "./entry-form";
 import { EntryAssessments } from "./entry-assessments";
 import { DeleteButton, EditButton } from "@/components/icon-buttons";
@@ -85,6 +86,7 @@ export function LearningPlanTable({
                     )}
                     clos={clos}
                     weeks={weeks}
+                    usedWeeks={weeksUsed(rows, entry.id)}
                     entry={entry}
                     title={`Edit ${entry.weekLabel}`}
                     submitLabel="Save"
@@ -127,6 +129,11 @@ export function LearningPlanTable({
                   offeringId={offeringId}
                   entryId={entry.id}
                   tasks={tasks.filter((t) => t.learningPlanEntryId === entry.id)}
+                  weekClos={clos.filter((c) =>
+                    (entry.coLabels ?? "")
+                      .split(",")
+                      .some((l) => l.trim() === c.code),
+                  )}
                 />
                 {entry.assessment &&
                   !tasks.some((t) => t.learningPlanEntryId === entry.id) && (
@@ -158,6 +165,11 @@ export function LearningPlanTable({
           )}
         </tbody>
       </table>
+      {!!weeks && weeksUsed(rows) > weeks && (
+        <p className="border-t border-neutral-200 px-3 py-2 text-xs text-red-600 dark:border-neutral-800 dark:text-red-400">
+          The plan runs {weeksUsed(rows)} weeks; this course has {weeks}.
+        </p>
+      )}
     </div>
   );
 }

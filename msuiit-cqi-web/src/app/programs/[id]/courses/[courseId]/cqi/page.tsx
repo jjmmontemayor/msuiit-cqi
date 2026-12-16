@@ -1,3 +1,4 @@
+import { USER_NAMES_LIST, UserNames } from '@/components/user-names';
 import Link from 'next/link';
 import { canEditProgram, getMe } from '@/lib/me';
 import { notFound } from 'next/navigation';
@@ -11,6 +12,7 @@ import {
   type Program,
 } from '@/lib/api';
 import { AttainmentUploadForm } from '../attainment-upload-form';
+import { DownloadAttainmentTemplate } from '../download-attainment-template';
 import { saveCourseCqi } from './actions';
 import { Surveys } from './surveys';
 
@@ -50,10 +52,10 @@ export default async function CourseCqiPage({
   searchParams,
 }: {
   params: Promise<{ id: string; courseId: string }>;
-  searchParams: Promise<{ offeringId?: string; saved?: string }>;
+  searchParams: Promise<{ offeringId?: string; saved?: string; edit?: string }>;
 }) {
   const { id, courseId } = await params;
-  const { offeringId, saved } = await searchParams;
+  const { offeringId, saved, edit } = await searchParams;
   if (!offeringId) notFound();
 
   const [program, course, offering, academicTerms, report] = await Promise.all([
@@ -64,7 +66,10 @@ export default async function CourseCqiPage({
     get<CourseCqiReport>(`/course-offerings/${offeringId}/cqi`),
   ]);
 
-  const canEdit = canEditProgram(await getMe(), program.id);
+  // The report opens read-only, like the syllabus; uploading scores, surveys and
+  // changes to the report need Edit.
+  const mayEdit = canEditProgram(await getMe(), program.id);
+  const canEdit = mayEdit && edit === '1';
   const courseUrl = `/programs/${program.id}/courses/${course.id}`;
   // The saved rows plus blank ones to add more.
   const actionRows = [
@@ -76,7 +81,7 @@ export default async function CourseCqiPage({
     <div className="space-y-8">
       <div>
         <Link
-          href={`${courseUrl}?offeringId=${offeringId}`}
+          href={`${courseUrl}?offeringId=${offeringId}${canEdit ? '&edit=1' : ''}`}
           className="text-sm text-neutral-500 hover:underline"
         >
           &larr; Syllabus
@@ -92,9 +97,30 @@ export default async function CourseCqiPage({
           {report.population} student{report.population === 1 ? '' : 's'} with
           scores
         </p>
+        {mayEdit && (
+          <Link
+            href={`${courseUrl}/cqi?offeringId=${offeringId}${canEdit ? '' : '&edit=1'}`}
+            className="mt-3 inline-block rounded-md border border-neutral-300 px-3 py-1.5 text-sm font-medium hover:bg-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-900"
+          >
+            {canEdit ? 'View' : 'Edit and upload scores'}
+          </Link>
+        )}
       </div>
 
       {canEdit && (<>
+      {report.clos.length > 0 && (
+        <div>
+          <h2 className="text-lg font-medium">Blank attainment sheet</h2>
+          <p className="mb-2 text-sm text-neutral-500">
+            For scores kept outside the grading sheet: fill it in, then upload it
+            below.
+          </p>
+          <DownloadAttainmentTemplate
+            courseCode={course.code}
+            clos={report.clos}
+          />
+        </div>
+      )}
       <AttainmentUploadForm
         programId={program.id}
         courseId={course.id}
@@ -109,6 +135,8 @@ export default async function CourseCqiPage({
         clos={report.clos}
       />
       </>)}
+
+      {canEdit && <UserNames />}
 
       <form
         key={JSON.stringify(report)}
@@ -268,6 +296,8 @@ export default async function CourseCqiPage({
                 {label}
                 <input
                   name={name}
+                  list={USER_NAMES_LIST}
+                  autoComplete="off"
                   defaultValue={report[name] ?? ''}
                   className={field}
                 />

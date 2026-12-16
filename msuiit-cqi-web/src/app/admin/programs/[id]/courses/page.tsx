@@ -222,7 +222,7 @@ export default async function ProgramCoursesPage({
                   return (
                     <CourseTableRow
                       key={cc.id}
-                      href={`/admin/programs/${program.id}/courses/${cc.course.id}`}
+                      href={`/programs/${program.code}/courses/${cc.course.id}`}
                       code={cc.course.code}
                       title={cc.course.title}
                       electiveGroup={cc.electiveGroup ?? null}

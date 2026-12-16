@@ -59,7 +59,7 @@ export function ProgramPicker({
         <span className="text-neutral-400">&#9662;</span>
       </button>
       {open && (
-        <div className="absolute z-20 mt-1 w-72 rounded-md border border-neutral-300 bg-white p-2 shadow-lg dark:border-neutral-700 dark:bg-neutral-900">
+        <div className="absolute inset-x-0 z-20 mt-1 rounded-md border border-neutral-300 bg-white p-2 shadow-lg dark:border-neutral-700 dark:bg-neutral-900">
           <input
             autoFocus
             value={query}

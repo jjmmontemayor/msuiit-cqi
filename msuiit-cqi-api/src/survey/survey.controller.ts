@@ -1,5 +1,13 @@
 import { Can, Public, SCORES, TEACH } from '../auth/access';
-import { Body, Controller, Get, Param, Patch, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  Patch,
+  Post,
+} from '@nestjs/common';
 import { SurveyService } from './survey.service';
 import {
   CreateSurveyDto,
@@ -28,6 +36,12 @@ export class SurveyController {
   @Can(TEACH, 'param.id:survey')
   update(@Param('id') id: string, @Body() dto: UpdateSurveyDto) {
     return this.surveyService.update(id, dto);
+  }
+
+  @Delete('surveys/:id')
+  @Can(TEACH, 'param.id:survey')
+  remove(@Param('id') id: string) {
+    return this.surveyService.remove(id);
   }
 
   @Get('survey-forms/:token')

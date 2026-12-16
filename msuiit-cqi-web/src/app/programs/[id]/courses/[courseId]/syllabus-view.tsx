@@ -1,3 +1,4 @@
+import { cloShade } from "@/lib/clo-shades";
 import Link from "next/link";
 import type {
   AssessmentTask,
@@ -103,11 +104,18 @@ export function AssessmentBlueprint({
       {blueprint.clos.length === 0 ? (
         <p className="text-sm text-neutral-500">No CLOs defined yet.</p>
       ) : (
-        <ul className="divide-y divide-neutral-200 rounded-md border border-neutral-200 bg-white text-sm dark:divide-neutral-800 dark:border-neutral-800 dark:bg-neutral-950">
-          {blueprint.clos.map(({ clo, setting }) => {
+        <ul className="space-y-2 text-sm">
+          {blueprint.clos.map(({ clo, setting }, index) => {
             const tasks = included.filter((t) => t.cloId === clo.id);
+            // Tasks that belong to another CLO but count here too.
+            const shared = included.filter(
+              (t) => t.cloId !== clo.id && t.clos?.some((l) => l.cloId === clo.id),
+            );
             return (
-              <li key={clo.id} className="px-3 py-2">
+              <li
+                key={clo.id}
+                className={`rounded-md border px-3 py-2 ${cloShade(index)}`}
+              >
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <span>
                     <span className="font-medium">{clo.code}</span>
@@ -119,9 +127,15 @@ export function AssessmentBlueprint({
                     Weight: {setting?.weight ?? 0}%
                   </span>
                 </div>
-                {tasks.length > 0 && (
+                {(tasks.length > 0 || shared.length > 0) && (
                   <p className="mt-1 text-xs text-neutral-500">
-                    {tasks.map((t) => `${t.name} (${t.weight}%)`).join(", ")}
+                    {[
+                      ...tasks.map((t) => `${t.name} (${t.weight}%)`),
+                      ...shared.map(
+                        (t) =>
+                          `${t.name} (${t.clos?.find((l) => l.cloId === clo.id)?.weight ?? 0}%, shared)`,
+                      ),
+                    ].join(", ")}
                   </p>
                 )}
               </li>
@@ -257,7 +271,7 @@ export function SyllabusSummary({
           href={`/programs/${programId}/courses/${courseId}/cqi?offeringId=${offering.id}`}
           className={exportLink}
         >
-          Upload scores &amp; CQI report
+          CQI report
         </Link>
       </div>
     </div>

@@ -2,6 +2,9 @@ import { headers } from 'next/headers';
 import { revalidatePath } from 'next/cache';
 import { apiFetch, type CourseSurvey } from '@/lib/api';
 import { CopyLink } from './copy-link';
+import { DeleteButton } from '@/components/icon-buttons';
+import { cloShade } from '@/lib/clo-shades';
+import { ConfirmForm } from '@/app/admin/programs/[id]/courses/[courseId]/learning-plan/confirm-form';
 
 const button =
   'rounded-md border border-neutral-300 px-3 py-1.5 text-sm hover:bg-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-900';
@@ -52,6 +55,12 @@ export async function Surveys({
     revalidatePath(path);
   }
 
+  async function remove(surveyId: string) {
+    'use server';
+    await apiFetch(`/surveys/${surveyId}`, { method: 'DELETE' });
+    revalidatePath(path);
+  }
+
   return (
     <section className="space-y-4">
       <div>
@@ -63,10 +72,10 @@ export async function Surveys({
         </p>
       </div>
 
-      {surveys.map((survey) => (
+      {surveys.map((survey, index) => (
         <div
           key={survey.id}
-          className="space-y-3 rounded-md border border-neutral-200 p-4 dark:border-neutral-800"
+          className={`space-y-3 rounded-md border p-4 ${cloShade(index)}`}
         >
           <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
             <span className="font-medium">
@@ -75,13 +84,25 @@ export async function Surveys({
               {survey.responseCount} response
               {survey.responseCount === 1 ? '' : 's'}
               {' · '}
+              opened {survey.openCount} time{survey.openCount === 1 ? "" : "s"}
+              {' · '}
               {survey.isOpen ? 'open' : 'closed'}
             </span>
-            <form action={setOpen.bind(null, survey.id, !survey.isOpen)}>
-              <button type="submit" className={button}>
-                {survey.isOpen ? 'Close survey' : 'Reopen'}
-              </button>
-            </form>
+            <div className="flex items-center gap-2">
+              <form action={setOpen.bind(null, survey.id, !survey.isOpen)}>
+                <button type="submit" className={button}>
+                  {survey.isOpen ? 'Close survey' : 'Reopen'}
+                </button>
+              </form>
+              {survey.responseCount === 0 && (
+                <ConfirmForm
+                  action={remove.bind(null, survey.id)}
+                  message="Delete this survey? Its link will stop working."
+                >
+                  <DeleteButton title="Delete survey" />
+                </ConfirmForm>
+              )}
+            </div>
           </div>
           <CopyLink url={`${protocol}://${host}/survey/${survey.token}`} />
           {survey.responseCount > 0 && (

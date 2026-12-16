@@ -1,7 +1,11 @@
+import { cloShade } from "@/lib/clo-shades";
+import { DefaultSubmit } from "@/components/default-submit";
+import { USER_NAMES_LIST, UserNames } from "@/components/user-names";
 import {
   apiFetch,
   type AcademicTerm,
   type CourseOffering,
+  type LearningPlanEntry,
   type OfferingBlueprint,
 } from "@/lib/api";
 import {
@@ -11,8 +15,8 @@ import {
   saveGradeScale,
   saveOfferingClo,
   setAssessmentClo,
-  setTaskClos,
   updateAssessmentTask,
+  updateTaskShare,
   updateOfferingSignatories,
   updateOfferingSyllabusDetails,
 } from "../../../../../actions";
@@ -20,8 +24,8 @@ import { AutoSubmitInput } from "@/components/auto-submit-input";
 import { TaxonomyPicker } from "./taxonomy-picker";
 import { EvidencePicker } from "./evidence-picker";
 import { WeightInput } from "@/components/weight-input";
-import { TaskClosEditor } from "./task-clos-editor";
-import { EVIDENCE_REFERENCES } from "./presets";
+import { ASSESSMENT_TYPES,
+  EVIDENCE_REFERENCES } from "./presets";
 import { ReferencesList } from "./references-list";
 import { AutoSubmitTextarea } from "@/components/auto-submit-textarea";
 import { AutoSubmitSelect } from "@/components/auto-submit-select";
@@ -30,7 +34,7 @@ import { DeleteButton } from "@/components/icon-buttons";
 const input =
   "mt-1 w-full rounded-md border border-neutral-300 px-3 py-1.5 text-sm dark:border-neutral-700 dark:bg-neutral-900";
 const cellInput =
-  "w-full rounded border border-neutral-300 px-2 py-1 text-sm dark:border-neutral-700 dark:bg-neutral-900";
+  "w-full rounded border border-neutral-300 bg-white px-2 py-1 text-sm dark:border-neutral-700 dark:bg-neutral-900";
 const SEMESTER_OPTIONS = ["First Semester", "Second Semester", "Summer"];
 const MODALITIES = [
   "Face-to-Face",
@@ -60,6 +64,14 @@ export async function BlueprintPanel({
   offering: CourseOffering;
   blueprint: OfferingBlueprint;
 }) {
+  const weeks = await apiFetch<LearningPlanEntry[]>(
+    `/learning-plan-entries?courseOfferingId=${offering.id}`,
+  ).catch(() => []);
+  const weekOptions = weeks.map((w) => (
+    <option key={w.id} value={w.id}>
+      {w.weekLabel}
+    </option>
+  ));
   const earlier = await apiFetch<string[]>(
     "/course-offerings/evidence-references",
   ).catch(() => []);
@@ -109,7 +121,13 @@ export async function BlueprintPanel({
                 </p>
               )}
 
-              {blueprint.clos.map(({ clo, setting }) => {
+              <datalist id="assessment-types">
+                {ASSESSMENT_TYPES.map(([type]) => (
+                  <option key={type} value={type} />
+                ))}
+              </datalist>
+
+              {blueprint.clos.map(({ clo, setting }, index) => {
                 const tasks = blueprint.tasks.filter(
                   (t) => t.included && t.cloId === clo.id,
                 );
@@ -124,7 +142,7 @@ export async function BlueprintPanel({
                 return (
                   <div
                     key={clo.id}
-                    className="space-y-2 rounded-md border border-neutral-200 p-3 dark:border-neutral-800"
+                    className={`space-y-2 rounded-md border p-3 ${cloShade(index)}`}
                   >
                     <form
                       action={saveOfferingClo.bind(
@@ -180,12 +198,14 @@ export async function BlueprintPanel({
                       </label>
                     </form>
 
-                    {tasks.length > 0 && (
+                    {(tasks.length > 0 || sharedIn.length > 0) && (
                       <div className="space-y-1">
-                        <div className="grid grid-cols-[1fr_5rem_5rem_2rem] gap-2 text-xs text-neutral-500">
+                        <div className="grid grid-cols-[1fr_5rem_5rem_5rem_7rem_2rem] gap-2 text-xs text-neutral-500">
                           <span>Assessment task</span>
                           <span>Weight (%)</span>
+                          <span>Points</span>
                           <span>Max score</span>
+                          <span>Week</span>
                           <span />
                         </div>
                         {tasks.map((t) => (
@@ -197,8 +217,10 @@ export async function BlueprintPanel({
                               courseId,
                               t.id,
                             )}
-                            className="grid grid-cols-[1fr_5rem_5rem_2rem] items-center gap-2"
+                            key={JSON.stringify([t.name, t.weight, t.maxScore, t.clos])}
+                            className="grid grid-cols-[1fr_5rem_5rem_5rem_7rem_2rem] items-center gap-2"
                           >
+                            <DefaultSubmit />
                             <AutoSubmitInput
                               name="name"
                               defaultValue={t.name}
@@ -213,6 +235,27 @@ export async function BlueprintPanel({
                               autoSubmit
                               className={cellInput}
                             />
+                            {t.clos?.some((l) => l.cloId === clo.id) ? (
+                              <div>
+                                <input type="hidden" name="cloId" value={clo.id} />
+                                <input
+                                  type="hidden"
+                                  name="pointsWas"
+                                  value={t.clos.find((l) => l.cloId === clo.id)?.points}
+                                />
+                                <AutoSubmitInput
+                                  name="points"
+                                  type="number"
+                                  min={0}
+                                  max={t.maxScore}
+                                  aria-label={`${clo.code} points of ${t.name}`}
+                                  defaultValue={t.clos.find((l) => l.cloId === clo.id)?.points}
+                                  className={cellInput}
+                                />
+                              </div>
+                            ) : (
+                              <span className="text-center text-xs text-neutral-400">&mdash;</span>
+                            )}
                             <AutoSubmitInput
                               name="maxScore"
                               type="number"
@@ -220,6 +263,14 @@ export async function BlueprintPanel({
                               defaultValue={t.maxScore}
                               className={cellInput}
                             />
+                            <AutoSubmitSelect
+                              name="week"
+                              defaultValue={t.learningPlanEntryId ?? ""}
+                              className={cellInput}
+                            >
+                              <option value="">No week</option>
+                              {weekOptions}
+                            </AutoSubmitSelect>
                             <DeleteButton
                               title="Delete task"
                               formAction={deleteAssessmentTask.bind(
@@ -230,53 +281,47 @@ export async function BlueprintPanel({
                               )}
                             />
                           </form>
-                          <TaskClosEditor
-                            key={JSON.stringify(t.clos ?? [])}
-                            action={setTaskClos.bind(null, programId, courseId, t.id, t.cloId)}
-                            maxScore={t.maxScore}
-                            clos={blueprint.clos.map(({ clo }) => ({
-                              id: clo.id,
-                              code: clo.code,
-                              weightLeft:
-                                100 -
-                                blueprint.tasks
-                                  .filter(
-                                    (o) =>
-                                      o.included &&
-                                      o.id !== t.id &&
-                                      (o.cloId === clo.id ||
-                                        o.clos?.some((l) => l.cloId === clo.id)),
-                                  )
-                                  .reduce(
-                                    (sum, o) =>
-                                      sum +
-                                      (o.clos?.find((l) => l.cloId === clo.id)?.weight ??
-                                        o.weight),
-                                    0,
-                                  ),
-                            }))}
-                            current={Object.fromEntries(
-                              (t.clos && t.clos.length > 1
-                                ? t.clos
-                                : t.cloId
-                                  ? [{ cloId: t.cloId, points: t.maxScore, weight: t.weight }]
-                                  : []
-                              ).map((l) => [l.cloId, { points: l.points, weight: l.weight }]),
-                            )}
-                          />
                           </div>
                         ))}
+                        {sharedIn.map((t) => {
+                          const link = t.clos?.find((l) => l.cloId === clo.id);
+                          if (!link) return null;
+                          const week = weeks.find((w) => w.id === t.learningPlanEntryId);
+                          return (
+                            <form
+                              key={JSON.stringify([t.id, t.maxScore, t.clos])}
+                              action={updateTaskShare.bind(null, programId, courseId, t.id, clo.id)}
+                              className="grid grid-cols-[1fr_5rem_5rem_5rem_7rem_2rem] items-center gap-2"
+                            >
+                              <span className="text-sm">
+                                {t.name}
+                                <span className="ml-1 text-xs text-neutral-500">(shared)</span>
+                              </span>
+                              <WeightInput
+                                name="weight"
+                                defaultValue={link.weight}
+                                max={100 - (total - link.weight)}
+                                label={t.name}
+                                autoSubmit
+                                className={cellInput}
+                              />
+                              <AutoSubmitInput
+                                name="points"
+                                type="number"
+                                min={0}
+                                max={t.maxScore}
+                                aria-label={`${clo.code} points of ${t.name}`}
+                                defaultValue={link.points}
+                                className={cellInput}
+                              />
+                              <span className="text-sm text-neutral-500">{t.maxScore}</span>
+                              <span className="text-xs text-neutral-500">{week?.weekLabel ?? "No week"}</span>
+                              <span />
+                            </form>
+                          );
+                        })}
                       </div>
                     )}
-                    {sharedIn.map((t) => {
-                      const link = t.clos?.find((l) => l.cloId === clo.id);
-                      return (
-                        <p key={t.id} className="text-xs text-neutral-500">
-                          Shared: {t.name} &mdash; {link?.weight}% of {clo.code},{" "}
-                          {link?.points} of {t.maxScore} points (set under its first CLO)
-                        </p>
-                      );
-                    })}
                     {(tasks.length > 0 || sharedIn.length > 0) && total !== 100 && (
                       <p className="text-xs text-amber-600 dark:text-amber-400">
                         {clo.code} tasks total {total}% (should be 100%).
@@ -290,15 +335,18 @@ export async function BlueprintPanel({
                         courseId,
                         offering.id,
                       )}
-                      className="grid grid-cols-[1fr_5rem_5rem_auto] items-end gap-2"
+                      className="grid grid-cols-[1fr_5rem_5rem_7rem_auto] items-end gap-2"
                     >
                       <input type="hidden" name="cloId" value={clo.id} />
                       <label className="text-xs">
                         New task
+                        {/* Pick a type from the list, or type any other name. */}
                         <input
                           name="name"
                           required
-                          placeholder="Quiz 1"
+                          list="assessment-types"
+                          autoComplete="off"
+                          placeholder="Select or type"
                           className={cellInput}
                         />
                       </label>
@@ -322,12 +370,33 @@ export async function BlueprintPanel({
                           className={cellInput}
                         />
                       </label>
+                      <label className="text-xs">
+                        Week
+                        <select name="week" defaultValue="" className={cellInput}>
+                          <option value="">No week</option>
+                          {weekOptions}
+                        </select>
+                      </label>
                       <button
                         type="submit"
                         className="rounded-md border border-neutral-300 px-3 py-1 text-sm hover:bg-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-900"
                       >
                         Add task
                       </button>
+                      {blueprint.clos.length > 1 && (
+                        <div className="col-span-full flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-neutral-500">
+                          <span>Also counts toward:</span>
+                          {blueprint.clos
+                            .filter((o) => o.clo.id !== clo.id)
+                            .map((o) => (
+                              <label key={o.clo.id} className="flex items-center gap-1">
+                                <input type="checkbox" name={`also:${o.clo.id}`} />
+                                {o.clo.code}
+                              </label>
+                            ))}
+                          <span>(points split evenly; adjust in each row)</span>
+                        </div>
+                      )}
                     </form>
                   </div>
                 );
@@ -598,6 +667,7 @@ export async function SyllabusPanel({
         <summary className="cursor-pointer select-none px-3 py-2 text-sm font-medium">
           Signatories
         </summary>
+        <UserNames />
         <form
           action={updateOfferingSignatories.bind(
             null,
@@ -611,6 +681,8 @@ export async function SyllabusPanel({
             Prepared by
             <input
               name="preparedBy"
+              list={USER_NAMES_LIST}
+              autoComplete="off"
               defaultValue={offering.preparedBy ?? ""}
               placeholder={offering.instructorName ?? ""}
               className={input}
@@ -620,6 +692,8 @@ export async function SyllabusPanel({
             Reviewed by
             <input
               name="reviewedBy"
+              list={USER_NAMES_LIST}
+              autoComplete="off"
               defaultValue={offering.reviewedBy ?? ""}
               className={input}
             />
@@ -628,6 +702,8 @@ export async function SyllabusPanel({
             Approved by
             <input
               name="approvedBy"
+              list={USER_NAMES_LIST}
+              autoComplete="off"
               defaultValue={offering.approvedBy ?? ""}
               className={input}
             />

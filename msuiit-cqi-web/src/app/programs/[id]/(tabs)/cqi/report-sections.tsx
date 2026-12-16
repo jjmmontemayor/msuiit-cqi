@@ -1,3 +1,4 @@
+import { USER_NAMES_LIST, UserNames } from '@/components/user-names';
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { apiFetch, type Program, type ProgramCqiReport } from '@/lib/api';
@@ -196,6 +197,7 @@ export function ReportSections({
 
       <section>
         <h2 className="text-lg font-medium">5. Approval (printed names)</h2>
+        {canEdit && <UserNames />}
         <div className="mt-3 grid gap-3 sm:grid-cols-3">
           {(
             [
@@ -207,7 +209,13 @@ export function ReportSections({
             <div key={key} className="space-y-2">
               <label className="block text-sm">
                 {label}
-                <input name={`${key}By`} defaultValue={name ?? ''} className={field} />
+                <input
+                  name={`${key}By`}
+                  list={USER_NAMES_LIST}
+                  autoComplete="off"
+                  defaultValue={name ?? ''}
+                  className={field}
+                />
               </label>
               <label className="block text-sm">
                 Date

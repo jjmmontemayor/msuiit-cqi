@@ -13,6 +13,7 @@ export function EntryForm({
   action,
   clos,
   weeks,
+  usedWeeks,
   entry,
   title,
   submitLabel,
@@ -22,6 +23,7 @@ export function EntryForm({
   action: (formData: FormData) => void | Promise<void>;
   clos: Clo[];
   weeks?: number | null;
+  usedWeeks: number;
   entry?: LearningPlanEntry;
   title: string;
   submitLabel: string;
@@ -44,7 +46,10 @@ export function EntryForm({
       className={`grid gap-3 rounded-md border border-neutral-200 p-4 sm:grid-cols-4 dark:border-neutral-800 ${className}`}
     >
       <h3 className="text-sm font-medium sm:col-span-4">{title}</h3>
+      {/* The key starts the field over once the added entry counts as used. */}
       <WeekField
+        key={usedWeeks}
+        usedWeeks={usedWeeks}
         weeks={weeks}
         defaultValue={entry?.weekLabel}
         className={field.replace("mt-1 ", "")}

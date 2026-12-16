@@ -1,5 +1,7 @@
 'use server';
 
+import { ASSESSMENT_TYPES } from './programs/[id]/courses/[courseId]/learning-plan/presets';
+import { renumberedWeeks, weekLabel } from '@/lib/weeks';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { apiFetch, ApiError, type AttainmentUploadResult, type Clo, type MappingLevel } from '@/lib/api';
@@ -697,30 +699,19 @@ export async function resetGradeScale(
 
 // Which CLOs one task counts toward, with its points and weight for each. The
 // fields are use:<cloId> (checkbox), points:<cloId> and weight:<cloId>.
-export async function setTaskClos(
-  programId: string,
-  courseId: string,
-  taskId: string,
-  primaryCloId: string | null,
-  formData: FormData,
+// "Quiz 1", "Quiz 2"; a type that isn't numbered only gets one from the second.
+async function nextAssessmentName(
+  offeringId: string,
+  type: string,
+  numbered: boolean,
 ) {
-  const chosen = [...formData.keys()]
-    .filter((k) => k.startsWith('use:'))
-    .map((k) => k.slice(4));
-  if (chosen.length === 0) return;
-  // The task's own CLO stays first so the list order keeps it as the primary.
-  chosen.sort((a, b) => Number(b === primaryCloId) - Number(a === primaryCloId));
-  await apiFetch(`/assessment-tasks/${taskId}/clos`, {
-    method: 'PUT',
-    body: JSON.stringify({
-      clos: chosen.map((cloId) => ({
-        cloId,
-        points: optInt(formData, `points:${cloId}`) ?? 0,
-        weight: optInt(formData, `weight:${cloId}`) ?? 0,
-      })),
-    }),
-  });
-  revalidateLearningPlan(programId, courseId);
+  const blueprint = await apiFetch<{ tasks: { name: string }[] }>(
+    `/course-offerings/${offeringId}/blueprint`,
+  );
+  const same = blueprint.tasks.filter(
+    (t) => t.name === type || t.name.startsWith(`${type} `),
+  ).length;
+  return numbered || same > 0 ? `${type} ${same + 1}` : type;
 }
 
 export async function addAssessmentTask(
@@ -730,15 +721,62 @@ export async function addAssessmentTask(
   formData: FormData,
 ) {
   const cloId = str(formData, 'cloId');
-  const name = str(formData, 'name');
+  let name = str(formData, 'name');
   if (!cloId || !name) return;
-  await apiFetch(`/course-offerings/${offeringId}/assessment-tasks`, {
-    method: 'POST',
+  // A type picked from the list is numbered like in the learning plan.
+  const type = ASSESSMENT_TYPES.find(([t]) => t === name);
+  if (type) name = await nextAssessmentName(offeringId, ...type);
+  const weight = optInt(formData, 'weight') ?? 0;
+  const maxScore = optInt(formData, 'maxScore') ?? 100;
+  const task = await apiFetch<{ id: string }>(
+    `/course-offerings/${offeringId}/assessment-tasks`,
+    {
+      method: 'POST',
+      body: JSON.stringify({
+        cloId,
+        name,
+        weight,
+        maxScore,
+        learningPlanEntryId: str(formData, 'week') || undefined,
+      }),
+    },
+  );
+  // Ticked "also counts toward" CLOs: one score, the points shared out evenly
+  // (any remainder to the first CLO). Each CLO's split can be changed afterwards.
+  const also = [...formData.keys()]
+    .filter((k) => k.startsWith('also:'))
+    .map((k) => k.slice(5))
+    .filter((id) => id !== cloId);
+  if (also.length > 0) {
+    const ids = [cloId, ...also];
+    const share = Math.floor(maxScore / ids.length);
+    await apiFetch(`/assessment-tasks/${task.id}/clos`, {
+      method: 'PUT',
+      body: JSON.stringify({
+        clos: ids.map((id, i) => ({
+          cloId: id,
+          points: i === 0 ? maxScore - share * (ids.length - 1) : share,
+          weight,
+        })),
+      }),
+    });
+  }
+  revalidateLearningPlan(programId, courseId);
+}
+
+// One CLO's points and weight of a task shared between CLOs.
+export async function updateTaskShare(
+  programId: string,
+  courseId: string,
+  taskId: string,
+  cloId: string,
+  formData: FormData,
+) {
+  await apiFetch(`/assessment-tasks/${taskId}/clos/${cloId}`, {
+    method: 'PATCH',
     body: JSON.stringify({
-      cloId,
-      name,
+      points: optInt(formData, 'points') ?? 0,
       weight: optInt(formData, 'weight') ?? 0,
-      maxScore: optInt(formData, 'maxScore') ?? 100,
     }),
   });
   revalidateLearningPlan(programId, courseId);
@@ -758,38 +796,69 @@ export async function updateAssessmentTask(
       name,
       weight: optInt(formData, 'weight') ?? 0,
       maxScore: optInt(formData, 'maxScore') ?? 100,
+      // The week select is only on the form in the blueprint.
+      ...(formData.has('week')
+        ? { learningPlanEntryId: str(formData, 'week') || null }
+        : {}),
     }),
   });
+  // The first CLO's points of a shared task, only when they were edited.
+  const points = str(formData, 'points');
+  if (points && points !== str(formData, 'pointsWas')) {
+    await apiFetch(`/assessment-tasks/${taskId}/clos/${str(formData, 'cloId')}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ points: Number(points) }),
+    });
+  }
   revalidateLearningPlan(programId, courseId);
 }
 
 // Adds an assessment (e.g. "Quiz") to a learning plan week as a task of the
 // offering. Numbered per type ("Quiz 1", "Quiz 2"), assigned to the week's
-// first CLO when it has one, and counted toward CLO computation by default.
+// target CLOs, and counted toward CLO computation by default.
 export async function addEntryAssessment(
   programId: string,
   courseId: string,
   offeringId: string,
   entryId: string,
-  type: string,
-  numbered: boolean,
+  entered: string,
 ) {
-  const [entry, clos, blueprint] = await Promise.all([
-    apiFetch<{ coLabels: string | null }>(`/learning-plan-entries/${entryId}`),
-    apiFetch<{ id: string; code: string }[]>(`/clos?courseId=${courseId}`),
-    apiFetch<{ tasks: { name: string }[] }>(`/course-offerings/${offeringId}/blueprint`),
-  ]);
-  const labels = (entry.coLabels ?? '').split(',').map((l) => l.trim()).filter(Boolean);
-  const clo = clos.find((c) => labels.includes(c.code));
-  const same = blueprint.tasks.filter((t) => t.name === type || t.name.startsWith(`${type} `)).length;
-  const name = numbered ? `${type} ${same + 1}` : same > 0 ? `${type} ${same + 1}` : type;
-  await apiFetch(`/course-offerings/${offeringId}/assessment-tasks`, {
-    method: 'POST',
+  // A type from the list is numbered; any other name is kept as typed.
+  const type = ASSESSMENT_TYPES.find(([t]) => t === entered);
+  const name = type ? await nextAssessmentName(offeringId, ...type) : entered;
+  // The API gives the task every CLO the week targets.
+  await apiFetch(
+    `/course-offerings/${offeringId}/assessment-tasks`,
+    {
+      method: 'POST',
+      body: JSON.stringify({
+        name,
+        learningPlanEntryId: entryId,
+        included: true,
+      }),
+    },
+  );
+  revalidateLearningPlan(programId, courseId);
+}
+
+// Which of its week's CLOs an assessment counts toward (at least one). CLOs that
+// stay keep their weight; the points are shared out evenly among the chosen.
+export async function setEntryTaskClos(
+  programId: string,
+  courseId: string,
+  taskId: string,
+  maxScore: number,
+  clos: { cloId: string; weight: number }[],
+) {
+  if (clos.length === 0) return;
+  const share = Math.floor(maxScore / clos.length);
+  await apiFetch(`/assessment-tasks/${taskId}/clos`, {
+    method: 'PUT',
     body: JSON.stringify({
-      name,
-      cloId: clo?.id,
-      learningPlanEntryId: entryId,
-      included: true,
+      clos: clos.map((c, i) => ({
+        ...c,
+        points: i === 0 ? maxScore - share * (clos.length - 1) : share,
+      })),
     }),
   });
   revalidateLearningPlan(programId, courseId);
@@ -943,15 +1012,6 @@ async function createOfferingWithCopy(
   return offering.id;
 }
 
-export async function createCourseOffering(
-  programId: string,
-  courseId: string,
-  formData: FormData,
-) {
-  await createOfferingWithCopy(courseId, formData);
-  revalidateCoursePaths(programId, courseId);
-}
-
 // Starts a new learning plan for the next instructor from an existing one,
 // then opens it on the public course page.
 export async function reuseLearningPlan(
@@ -966,15 +1026,36 @@ export async function reuseLearningPlan(
   if (newId) redirect(`/programs/${programId}/courses/${courseId}?offeringId=${newId}`);
 }
 
+// The form gives a number of weeks; a label that isn't week numbers is typed.
+function submittedWeekLabel(formData: FormData): string {
+  const count = optInt(formData, 'weekCount');
+  return count ? weekLabel(1, count) : str(formData, 'weekLabel');
+}
+
+// Relabels a plan's entries so their weeks follow on from one another.
+async function renumberWeeks(offeringId: string) {
+  const entries = await apiFetch<{ id: string; weekLabel: string }[]>(
+    `/learning-plan-entries?courseOfferingId=${offeringId}`,
+  );
+  await Promise.all(
+    renumberedWeeks(entries).map(({ id, weekLabel: label }) =>
+      apiFetch(`/learning-plan-entries/${id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ weekLabel: label }),
+      }),
+    ),
+  );
+}
+
 export async function createLearningPlanEntry(
   programId: string,
   courseId: string,
   courseOfferingId: string,
   formData: FormData,
 ) {
-  const weekLabel = str(formData, 'weekLabel');
+  const label = submittedWeekLabel(formData);
   const topics = str(formData, 'topics');
-  if (!weekLabel || !topics) return;
+  if (!label || !topics) return;
 
   const existing = await apiFetch<{ displayOrder: number }[]>(
     `/learning-plan-entries?courseOfferingId=${courseOfferingId}`,
@@ -986,7 +1067,7 @@ export async function createLearningPlanEntry(
     method: 'POST',
     body: JSON.stringify({
       courseOfferingId,
-      weekLabel,
+      weekLabel: label,
       topics,
       displayOrder: nextOrder,
       lessonOutcome: str(formData, 'lessonOutcome') || undefined,
@@ -996,6 +1077,7 @@ export async function createLearningPlanEntry(
       assessment: str(formData, 'assessment') || undefined,
     }),
   });
+  await renumberWeeks(courseOfferingId);
 
   revalidateCoursePaths(programId, courseId);
 }
@@ -1013,6 +1095,12 @@ export async function reorderLearningPlanEntries(
       }),
     ),
   );
+  if (entryIds.length > 0) {
+    const entry = await apiFetch<{ courseOfferingId: string }>(
+      `/learning-plan-entries/${entryIds[0]}`,
+    );
+    await renumberWeeks(entry.courseOfferingId);
+  }
 
   revalidateCoursePaths(programId, courseId);
 }
@@ -1046,7 +1134,11 @@ export async function deleteLearningPlanEntry(
   courseId: string,
   entryId: string,
 ) {
+  const entry = await apiFetch<{ courseOfferingId: string }>(
+    `/learning-plan-entries/${entryId}`,
+  );
   await apiFetch(`/learning-plan-entries/${entryId}`, { method: 'DELETE' });
+  await renumberWeeks(entry.courseOfferingId);
   revalidateCoursePaths(programId, courseId);
 }
 
@@ -1192,17 +1284,19 @@ export async function updateLearningPlanEntry(
   entryId: string,
   formData: FormData,
 ) {
-  const weekLabel = str(formData, 'weekLabel');
+  const label = submittedWeekLabel(formData);
   const topics = str(formData, 'topics');
-  if (!weekLabel || !topics) return;
+  if (!label || !topics) return;
 
   const cloLabels = formData.getAll('cloLabels').map(String).filter(Boolean);
 
   // Cleared optional fields go to null so they are removed, not left stale.
-  await apiFetch(`/learning-plan-entries/${entryId}`, {
+  const saved = await apiFetch<{ courseOfferingId: string }>(
+    `/learning-plan-entries/${entryId}`,
+    {
     method: 'PATCH',
     body: JSON.stringify({
-      weekLabel,
+      weekLabel: label,
       topics,
       lessonOutcome: str(formData, 'lessonOutcome') || null,
       coLabels: cloLabels.length > 0 ? cloLabels.join(',') : null,
@@ -1210,6 +1304,7 @@ export async function updateLearningPlanEntry(
       learningResources: str(formData, 'learningResources') || null,
     }),
   });
+  await renumberWeeks(saved.courseOfferingId);
 
   revalidateCoursePaths(programId, courseId);
 }

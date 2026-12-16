@@ -47,5 +47,5 @@ export async function saveCourseCqi(
 
   const path = `/programs/${programId}/courses/${courseId}/cqi`;
   revalidatePath(path);
-  redirect(`${path}?offeringId=${offeringId}&saved=1`);
+  redirect(`${path}?offeringId=${offeringId}&edit=1&saved=1`);
 }

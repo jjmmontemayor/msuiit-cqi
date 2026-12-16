@@ -6,12 +6,18 @@ import { usePathname } from 'next/navigation';
 // Students filling in a survey get the name without a way into the app.
 export function BrandLink() {
   const pathname = usePathname();
-  if (pathname.startsWith('/survey/')) {
-    return <span className="font-semibold">MSU-IIT PACE</span>;
-  }
   return (
-    <Link href="/" className="font-semibold hover:underline">
-      MSU-IIT PACE
-    </Link>
+    <div>
+      {pathname.startsWith('/survey/') ? (
+        <span className="font-semibold">MSU-IIT PACE</span>
+      ) : (
+        <Link href="/" className="font-semibold hover:underline">
+          MSU-IIT PACE
+        </Link>
+      )}
+      <p className="text-xs text-neutral-500">
+        Program Assessment &amp; Continuous Evaluation
+      </p>
+    </div>
   );
 }

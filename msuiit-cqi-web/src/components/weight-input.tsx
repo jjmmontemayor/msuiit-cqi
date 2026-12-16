@@ -3,8 +3,9 @@
 import { useState } from "react";
 
 // A percentage that may not take a CLO's tasks past 100%. Typing more than
-// what is left turns it red and says so; leaving the field puts it back to the
-// most that is allowed, so nothing is lost or rejected.
+// what is left turns it red and says so. What was typed stays in the field, but
+// is not saved until it is lowered (the input's max also stops the form being
+// sent).
 export function WeightInput({
   name,
   defaultValue,
@@ -25,7 +26,7 @@ export function WeightInput({
   const over = value !== "" && Number(value) > max;
 
   return (
-    <div>
+    <div className="relative">
       <input
         name={name}
         type="number"
@@ -40,13 +41,8 @@ export function WeightInput({
         }
         onChange={(e) => setValue(e.target.value)}
         onBlur={(e) => {
-          const input = e.currentTarget;
-          let next = input.value;
-          if (next !== "" && Number(next) > max) next = String(Math.max(max, 0));
-          setValue(next);
-          input.value = next;
-          if (autoSubmit && next !== String(defaultValue)) {
-            input.form?.requestSubmit();
+          if (autoSubmit && !over && value !== String(defaultValue)) {
+            e.currentTarget.form?.requestSubmit();
           }
         }}
         className={`${className} ${
@@ -54,8 +50,11 @@ export function WeightInput({
         }`}
       />
       {over && (
-        <p role="alert" className="mt-0.5 text-[10px] leading-tight text-red-600 dark:text-red-400">
-          Not allowed: would pass 100%. At most {Math.max(max, 0)}% is left.
+        <p
+          role="alert"
+          className="absolute left-0 top-full z-10 mt-0.5 w-44 rounded border border-red-300 bg-white p-1 text-[10px] leading-tight text-red-600 shadow dark:border-red-800 dark:bg-neutral-950 dark:text-red-400"
+        >
+          Not saved: would pass 100%. At most {Math.max(max, 0)}% is left.
         </p>
       )}
     </div>

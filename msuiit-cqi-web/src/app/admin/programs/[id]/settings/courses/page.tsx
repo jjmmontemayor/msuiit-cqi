@@ -58,7 +58,7 @@ export default async function ProgramCoursesSettingsPage({
             {curriculumCourses.map((cc) => (
               <li key={cc.id} className="flex items-center justify-between gap-3 px-4 py-2.5">
                 <Link
-                  href={`/admin/programs/${program.id}/courses/${cc.course.id}`}
+                  href={`/programs/${program.code}/courses/${cc.course.id}`}
                   className="text-sm hover:underline"
                 >
                   <span className="font-medium">{cc.course.code}</span>

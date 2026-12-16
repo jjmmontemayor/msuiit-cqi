@@ -23,13 +23,6 @@ export default async function DashboardPage() {
 
   return (
     <div className="space-y-8">
-      <div>
-        <h1 className="text-2xl font-semibold">MSU-IIT PACE</h1>
-        <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-400">
-          Program Assessment &amp; Continuous Evaluation
-        </p>
-      </div>
-
       {error && (
         <div className="rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200">
           {error}
@@ -37,7 +30,7 @@ export default async function DashboardPage() {
         )}
 
       <section>
-        <h2 className="text-lg font-medium">Programs</h2>
+        <h1 className="text-2xl font-semibold">Programs</h1>
         {canAdd && (
         <details className="mt-3 rounded-md border border-neutral-200 dark:border-neutral-800">
           <summary className="cursor-pointer select-none px-4 py-2.5 text-sm font-medium">

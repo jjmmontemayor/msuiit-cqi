@@ -1,3 +1,4 @@
+import { DefaultSubmit } from "@/components/default-submit";
 import {
   apiFetch,
   type AttainmentBenchmark,
@@ -396,6 +397,7 @@ export async function ProgramSettingsSections({
           action={updateMappingLevelWeights.bind(null, program.id)}
           className="mt-3 space-y-3"
         >
+          <DefaultSubmit />
           {mappingLevels.map((level) => (
             <div key={level.id} className="flex flex-wrap items-end gap-3">
               <label className="text-sm">

@@ -1,13 +1,18 @@
+import { USER_NAMES_LIST } from "@/components/user-names";
 import Link from "next/link";
 import {
   CopyIcon,
+  DeleteButton,
   iconLinkClass,
   PencilIcon,
 } from "@/components/icon-buttons";
 import type { AcademicTerm, CourseOffering } from "@/lib/api";
 import { RowLink } from "./row-link";
+import { ConfirmForm } from "@/app/admin/programs/[id]/courses/[courseId]/learning-plan/confirm-form";
 import {
   addSyllabus,
+  deleteLearningPlan,
+  setLearningPlanArchived,
   saveSyllabusCopy,
   updateSyllabusInfo,
 } from "@/app/admin/actions";
@@ -91,7 +96,7 @@ export function AddSyllabus({
         </label>
         <label className="block text-sm">
           Instructor
-          <input name="instructorName" maxLength={255} className={field} />
+          <input name="instructorName" list={USER_NAMES_LIST} autoComplete="off" maxLength={255} className={field} />
         </label>
         <button type="submit" className={primaryButton}>
           Add syllabus
@@ -179,7 +184,7 @@ export function PlanLibrary({
                 <td className="px-3 py-2">
                   <input
                     form="copy-draft"
-                    name="instructorName"
+                    name="instructorName" list={USER_NAMES_LIST} autoComplete="off"
                     maxLength={255}
                     placeholder="Instructor"
                     autoFocus
@@ -248,6 +253,30 @@ export function PlanLibrary({
                       >
                         <PencilIcon />
                       </Link>
+                      <form
+                        action={setLearningPlanArchived.bind(
+                          null,
+                          programId,
+                          courseId,
+                          o.id,
+                          !o.archivedAt,
+                        )}
+                      >
+                        <button type="submit" className={smallButton}>
+                          {o.archivedAt ? "Restore" : "Archive"}
+                        </button>
+                      </form>
+                      <ConfirmForm
+                        action={deleteLearningPlan.bind(
+                          null,
+                          programId,
+                          courseId,
+                          o.id,
+                        )}
+                        message="Delete this syllabus permanently? Its learning plan, assessment blueprint and enrolled-student records are deleted too. Archive it instead to keep the data."
+                      >
+                        <DeleteButton title="Delete syllabus" />
+                      </ConfirmForm>
                     </div>
                     )}
                   </td>
@@ -302,7 +331,7 @@ export function SyllabusInfoForm({
       <label className="block text-sm">
         Instructor
         <input
-          name="instructorName"
+          name="instructorName" list={USER_NAMES_LIST} autoComplete="off"
           maxLength={255}
           defaultValue={offering.instructorName ?? ""}
           className={field}

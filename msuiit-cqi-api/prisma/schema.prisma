@@ -776,6 +776,9 @@ model CourseSurvey {
   // [{ cloCode, text }] as shown to students; fixed once created.
   items            Json
   isOpen           Boolean  @default(true) @map("is_open")
+  // Times the student form was opened, so a teacher can compare with responses.
+  openCount        Int       @default(0) @map("open_count")
+  lastOpenedAt     DateTime? @map("last_opened_at")
   createdAt        DateTime @default(now()) @map("created_at")
 
   courseOffering CourseOffering   @relation(fields: [courseOfferingId], references: [id], onDelete: Cascade)

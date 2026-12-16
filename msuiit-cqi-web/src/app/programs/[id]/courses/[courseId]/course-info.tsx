@@ -3,6 +3,7 @@ import type { Clo, Course, CurriculumVersion } from "@/lib/api";
 import {
   createClo,
   deleteClo,
+  duplicateCloToVersion,
   setCloLock,
   updateCourseDetails,
 } from "@/app/admin/actions";
@@ -24,6 +25,7 @@ export function CourseInfo({
   selectedVersionId,
   clos,
   editing,
+  canLock,
   doneHref,
   preserve = {},
 }: {
@@ -34,6 +36,8 @@ export function CourseInfo({
   selectedVersionId: string | undefined;
   clos: Clo[];
   editing: boolean;
+  // Locking is for admins and program admins.
+  canLock: boolean;
   doneHref: string;
   // Query params to carry through the version switch (open syllabus, etc.).
   preserve?: Record<string, string>;
@@ -248,22 +252,59 @@ export function CourseInfo({
                 </div>
                 {editing && (
                 <div className="flex shrink-0 items-center gap-3 pt-0.5">
-                  <form
-                    action={setCloLock.bind(
-                      null,
-                      programId,
-                      course.id,
-                      clo.id,
-                      !clo.isLocked,
-                    )}
-                  >
-                    <button
-                      type="submit"
-                      className="text-sm text-neutral-600 hover:underline dark:text-neutral-400"
+                  {curriculumVersions.length > 1 && (
+                    <form
+                      action={duplicateCloToVersion.bind(
+                        null,
+                        programId,
+                        course.id,
+                        clo.id,
+                      )}
+                      className="flex items-center gap-1"
                     >
-                      {clo.isLocked ? "Unlock" : "Lock"}
-                    </button>
-                  </form>
+                      <select
+                        name="targetCurriculumVersionId"
+                        defaultValue=""
+                        aria-label={`Copy ${clo.code} to version`}
+                        className="rounded-md border border-neutral-300 px-2 py-1 text-xs dark:border-neutral-700 dark:bg-neutral-900"
+                      >
+                        <option value="" disabled>
+                          Copy to version&hellip;
+                        </option>
+                        {curriculumVersions
+                          .filter((v) => v.id !== selectedVersionId)
+                          .map((v) => (
+                            <option key={v.id} value={v.id}>
+                              {v.code}
+                            </option>
+                          ))}
+                      </select>
+                      <button
+                        type="submit"
+                        className="text-xs text-neutral-600 hover:underline dark:text-neutral-400"
+                      >
+                        Copy
+                      </button>
+                    </form>
+                  )}
+                  {canLock && (
+                    <form
+                      action={setCloLock.bind(
+                        null,
+                        programId,
+                        course.id,
+                        clo.id,
+                        !clo.isLocked,
+                      )}
+                    >
+                      <button
+                        type="submit"
+                        className="text-sm text-neutral-600 hover:underline dark:text-neutral-400"
+                      >
+                        {clo.isLocked ? "Unlock" : "Lock"}
+                      </button>
+                    </form>
+                  )}
                   {!clo.isLocked && (
                     <form
                       action={deleteClo.bind(null, programId, course.id, clo.id)}

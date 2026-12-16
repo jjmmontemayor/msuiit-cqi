@@ -17,6 +17,7 @@ import { SyllabusService, type ExportFile } from './syllabus.service';
 import {
   CreateAssessmentTaskDto,
   SetTaskClosDto,
+  UpdateTaskCloDto,
   SetAlignmentDto,
   UpdateAssessmentTaskDto,
   UpsertOfferingCloDto,
@@ -77,6 +78,16 @@ export class SyllabusController {
   @Can(TEACH, 'param.taskId:task')
   setTaskClos(@Param('taskId') taskId: string, @Body() dto: SetTaskClosDto) {
     return this.syllabusService.setTaskClos(taskId, dto);
+  }
+
+  @Patch('assessment-tasks/:taskId/clos/:cloId')
+  @Can(TEACH, 'param.taskId:task')
+  updateTaskClo(
+    @Param('taskId') taskId: string,
+    @Param('cloId') cloId: string,
+    @Body() dto: UpdateTaskCloDto,
+  ) {
+    return this.syllabusService.updateTaskClo(taskId, cloId, dto);
   }
 
   @Delete('assessment-tasks/:taskId')

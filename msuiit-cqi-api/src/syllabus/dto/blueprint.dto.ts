@@ -52,6 +52,21 @@ export class TaskCloDto {
   weight!: number;
 }
 
+// One CLO's part of a shared task, edited on its own.
+export class UpdateTaskCloDto {
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(1000)
+  points?: number;
+
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(100)
+  weight?: number;
+}
+
 export class SetTaskClosDto {
   @IsArray()
   @ArrayMinSize(1)
@@ -94,6 +109,11 @@ export class UpdateAssessmentTaskDto {
   @IsOptional()
   @IsUUID()
   cloId?: string | null;
+
+  // The learning plan week this assessment belongs to; null to unlink.
+  @IsOptional()
+  @IsUUID()
+  learningPlanEntryId?: string | null;
 
   @IsOptional()
   @IsBoolean()

@@ -8,12 +8,14 @@ export function AddEntryForm({
   offeringId,
   clos,
   weeks,
+  usedWeeks,
 }: {
   programId: string;
   courseId: string;
   offeringId: string;
   clos: Clo[];
   weeks?: number | null;
+  usedWeeks: number;
 }) {
   return (
     <div>
@@ -27,6 +29,7 @@ export function AddEntryForm({
         )}
         clos={clos}
         weeks={weeks}
+        usedWeeks={usedWeeks}
         title="Add week entry"
         submitLabel="Add Entry"
       />

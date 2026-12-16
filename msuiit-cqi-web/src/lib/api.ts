@@ -2,7 +2,7 @@
 // from here, not values.
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { SESSION_COOKIE } from './session';
+import { FLASH_COOKIE, SESSION_COOKIE } from './session';
 
 export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
 
@@ -10,6 +10,20 @@ export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001
 export async function authHeader(): Promise<Record<string, string>> {
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
   return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
+// Leaves a notice for the page to show after a successful change. The first
+// change of an action names it, so adding a task still reads "Added" when more
+// calls follow.
+async function flash(method: string, path: string) {
+  // Signing in and students' survey answers have their own screens.
+  if (/^\/(auth\/(google|login)|survey-forms)/.test(path)) return;
+  const store = await cookies();
+  if (store.get(FLASH_COOKIE)) return;
+  const message =
+    method === 'DELETE' ? 'Deleted' : method === 'POST' ? 'Added' : 'Saved';
+  // Read and cleared by the browser, so not httpOnly.
+  store.set(FLASH_COOKIE, `${message}:${Date.now()}`, { maxAge: 10, path: '/' });
 }
 
 export class ApiError extends Error {
@@ -49,6 +63,9 @@ export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> 
     const body = await res.text();
     throw new ApiError(res.status, body || res.statusText);
   }
+
+  const method = init?.method ?? 'GET';
+  if (method !== 'GET') await flash(method, path);
 
   if (res.status === 204) {
     return undefined as T;
@@ -432,6 +449,8 @@ export interface CourseSurvey {
   token: string;
   type: 'SPECIFIC' | 'GENERIC';
   isOpen: boolean;
+  openCount: number;
+  lastOpenedAt: string | null;
   responseCount: number;
   results: (SurveyItem & {
     responses: number;

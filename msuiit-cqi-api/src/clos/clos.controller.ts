@@ -1,4 +1,6 @@
 import { CHAIR, Can, READ } from '../auth/access';
+import type { AuthUser } from '../auth/access.service';
+import { CurrentUser } from '../auth/current-user';
 import {
   Body,
   Controller,
@@ -41,8 +43,12 @@ export class ClosController {
 
   @Patch(':id')
   @Can(CHAIR, 'param.id:clo', 'body.courseId:course', 'body.curriculumVersionId:curriculumVersion')
-  update(@Param('id') id: string, @Body() dto: UpdateCloDto) {
-    return this.closService.update(id, dto);
+  update(
+    @Param('id') id: string,
+    @Body() dto: UpdateCloDto,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.closService.update(id, dto, user);
   }
 
   @Delete(':id')

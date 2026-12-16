@@ -9,8 +9,11 @@ import {
   SetAlignmentDto,
   SetTaskClosDto,
   UpdateAssessmentTaskDto,
+  UpdateTaskCloDto,
   UpsertOfferingCloDto,
 } from './dto/blueprint.dto';
+import { spreadPoints } from './task-points';
+import { syncWeekClos } from './week-clos';
 import { buildGradingSheetCsv, buildGradingSheetXlsx } from './grading-sheet';
 import { buildSyllabusTyp } from './syllabus.typ';
 import { renderPdf } from './render-pdf';
@@ -191,7 +194,8 @@ export class SyllabusService {
     });
   }
 
-  // What is left of a CLO's 100% once its other counted tasks are weighed.
+  // What is left of a CLO's 100% once its other counted tasks are weighed,
+  // including tasks of other CLOs that are shared with it.
   private async weightLeft(
     offeringId: string,
     cloId: string,
@@ -200,13 +204,16 @@ export class SyllabusService {
     const others = await this.prisma.assessmentTask.findMany({
       where: {
         courseOfferingId: offeringId,
-        cloId,
         included: true,
         ...(exceptTaskId ? { id: { not: exceptTaskId } } : {}),
       },
-      select: { weight: true },
+      include: { clos: true },
     });
-    return Math.max(0, 100 - others.reduce((sum, t) => sum + t.weight, 0));
+    const used = others.reduce((sum, t) => {
+      if (t.clos.length === 0) return sum + (t.cloId === cloId ? t.weight : 0);
+      return sum + (t.clos.find((l) => l.cloId === cloId)?.weight ?? 0);
+    }, 0);
+    return Math.max(100 - used, 0);
   }
 
   async createTask(offeringId: string, dto: CreateAssessmentTaskDto) {
@@ -220,14 +227,19 @@ export class SyllabusService {
       dto.cloId && dto.weight != null && dto.included !== false
         ? Math.min(dto.weight, await this.weightLeft(offeringId, dto.cloId))
         : dto.weight;
-    return this.prisma.assessmentTask.create({
+    const task = await this.prisma.assessmentTask.create({
       data: { courseOfferingId: offeringId, displayOrder: count, ...dto, weight },
     });
+    if (task.learningPlanEntryId) {
+      await syncWeekClos(this.prisma, task.learningPlanEntryId, task.id);
+    }
+    return task;
   }
 
   async updateTask(taskId: string, dto: UpdateAssessmentTaskDto) {
     const task = await this.prisma.assessmentTask.findUnique({
       where: { id: taskId },
+      include: { clos: true },
     });
     if (!task)
       throw new NotFoundException(`Assessment task ${taskId} not found`);
@@ -240,10 +252,88 @@ export class SyllabusService {
             await this.weightLeft(task.courseOfferingId, cloId, taskId),
           )
         : dto.weight;
-    return this.prisma.assessmentTask.update({
+    const [updated] = await this.prisma.$transaction([
+      this.prisma.assessmentTask.update({
+        where: { id: taskId },
+        data: { ...dto, weight },
+      }),
+      // A shared task keeps its first CLO's weight on the link row too.
+      ...(weight != null && cloId
+        ? [
+            this.prisma.assessmentTaskClo.updateMany({
+              where: { taskId, cloId },
+              data: { weight },
+            }),
+          ]
+        : []),
+      // A new max score is shared out in the same proportions.
+      ...(dto.maxScore != null && dto.maxScore !== task.maxScore
+        ? spreadPoints(
+            task.clos.map((l) => l.points),
+            dto.maxScore,
+          ).map((points, i) =>
+            this.prisma.assessmentTaskClo.update({
+              where: { id: task.clos[i].id },
+              data: { points },
+            }),
+          )
+        : []),
+    ]);
+    // Moved to another week: take on that week's CLOs.
+    if (
+      dto.learningPlanEntryId &&
+      dto.learningPlanEntryId !== task.learningPlanEntryId
+    ) {
+      await syncWeekClos(this.prisma, dto.learningPlanEntryId, taskId);
+    }
+    return updated;
+  }
+
+  // Edits one CLO's points and weight of a shared task. The other CLOs' points
+  // move so that they still add up to the max score.
+  async updateTaskClo(taskId: string, cloId: string, dto: UpdateTaskCloDto) {
+    const task = await this.prisma.assessmentTask.findUnique({
       where: { id: taskId },
-      data: { ...dto, weight },
+      include: { clos: true },
     });
+    const link = task?.clos.find((l) => l.cloId === cloId);
+    if (!task || !link) {
+      throw new NotFoundException('This task is not shared with that CLO.');
+    }
+    const weight =
+      dto.weight == null
+        ? link.weight
+        : Math.min(
+            dto.weight,
+            await this.weightLeft(task.courseOfferingId, cloId, taskId),
+          );
+    const points = Math.min(dto.points ?? link.points, task.maxScore);
+    const others = task.clos.filter((l) => l.id !== link.id);
+    const rest = spreadPoints(
+      others.map((l) => l.points),
+      task.maxScore - points,
+    );
+    await this.prisma.$transaction([
+      this.prisma.assessmentTaskClo.update({
+        where: { id: link.id },
+        data: { points, weight },
+      }),
+      ...others.map((l, i) =>
+        this.prisma.assessmentTaskClo.update({
+          where: { id: l.id },
+          data: { points: rest[i] },
+        }),
+      ),
+      ...(cloId === task.cloId
+        ? [
+            this.prisma.assessmentTask.update({
+              where: { id: taskId },
+              data: { weight },
+            }),
+          ]
+        : []),
+    ]);
+    return { ok: true };
   }
 
   // One CLO: the task is a plain one for it. Two or more: the task keeps its

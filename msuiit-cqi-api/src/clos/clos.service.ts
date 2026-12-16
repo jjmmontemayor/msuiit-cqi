@@ -4,6 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import type { AuthUser } from '../auth/access.service';
 import { CreateCloDto } from './dto/create-clo.dto';
 import { UpdateCloDto } from './dto/update-clo.dto';
 import { DuplicateCloDto } from './dto/duplicate-clo.dto';
@@ -34,8 +35,29 @@ export class ClosService {
     return clo;
   }
 
-  async update(id: string, dto: UpdateCloDto) {
+  // Admins, and the program admins of the CLO's program.
+  private async mayLock(user: AuthUser, curriculumVersionId: string) {
+    if (user.isAdmin) return true;
+    const version = await this.prisma.curriculumVersion.findUnique({
+      where: { id: curriculumVersionId },
+      select: { programId: true },
+    });
+    return user.programRoles.some(
+      (r) => r.role === 'PROGRAM_CHAIR' && r.programId === version?.programId,
+    );
+  }
+
+  async update(id: string, dto: UpdateCloDto, user: AuthUser) {
     const existing = await this.findOne(id);
+    if (
+      dto.isLocked !== undefined &&
+      dto.isLocked !== existing.isLocked &&
+      !(await this.mayLock(user, existing.curriculumVersionId))
+    ) {
+      throw new ForbiddenException(
+        'Only an admin or program admin can lock or unlock a CLO.',
+      );
+    }
 
     const fieldsChanged = Object.keys(dto).filter((key) => key !== 'isLocked');
     const isUnlockOnly =

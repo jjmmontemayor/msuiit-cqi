@@ -55,6 +55,15 @@ export class UsersService {
     });
   }
 
+  async names() {
+    const users = await this.prisma.user.findMany({
+      where: { isActive: true },
+      select: { fullName: true },
+      orderBy: { fullName: 'asc' },
+    });
+    return [...new Set(users.map((u) => u.fullName))];
+  }
+
   async findOne(id: string) {
     const user = await this.prisma.user.findUnique({
       where: { id },
