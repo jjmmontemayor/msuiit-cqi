@@ -7,6 +7,7 @@ import { buildPloSummary } from '@/lib/mapping-summary';
 import { buildLevelColors } from '@/lib/mapping-level-colors';
 import { MappingSummaryTable } from '@/components/mapping-summary-table';
 import { WeightComputationTable } from '@/components/weight-computation-table';
+import { MappingCountChart, ProgressionChart, ViewToggle, WeightChart } from '@/components/mapping-summary-view';
 import { AutoSubmitSelect } from '@/components/auto-submit-select';
 import { AutoSubmitCheckbox } from '@/components/auto-submit-checkbox';
 import { ExpandAllCheckbox } from '@/components/expand-all-checkbox';
@@ -65,7 +66,16 @@ export default async function MappingsPage({
     ? allCourses.filter((c) => ploAssessmentCourseIds.includes(c.id))
     : allCourses;
 
-  const summaryRows = buildPloSummary(plos, courses, mappings);
+  const whenByCourse = new Map(curriculumCourses.map((cc) => [cc.courseId, cc]));
+  const summaryRows = buildPloSummary(
+    plos,
+    courses.map((c) => ({
+      ...c,
+      yearLevel: whenByCourse.get(c.id)?.yearLevel ?? null,
+      term: whenByCourse.get(c.id)?.term ?? null,
+    })),
+    mappings,
+  );
 
   if (curriculumVersions.length === 0) {
     return (
@@ -156,7 +166,11 @@ export default async function MappingsPage({
             to its counts.
           </p>
           <div className="mt-3">
-            <MappingSummaryTable rows={summaryRows} mappingLevels={mappingLevels} levelColors={levelColors} />
+            <ViewToggle
+              table={<MappingSummaryTable rows={summaryRows} mappingLevels={mappingLevels} levelColors={levelColors} />}
+              chart={<MappingCountChart rows={summaryRows} mappingLevels={mappingLevels} levelColors={levelColors} />}
+              years={<ProgressionChart rows={summaryRows} mappingLevels={mappingLevels} levelColors={levelColors} />}
+            />
           </div>
         </div>
       )}
@@ -189,7 +203,10 @@ export default async function MappingsPage({
             course.
           </p>
           <div className="mt-3">
-            <WeightComputationTable rows={summaryRows} mappingLevels={mappingLevels} />
+            <ViewToggle
+              table={<WeightComputationTable rows={summaryRows} mappingLevels={mappingLevels} />}
+              chart={<WeightChart rows={summaryRows} mappingLevels={mappingLevels} levelColors={levelColors} />}
+            />
           </div>
         </div>
       )}

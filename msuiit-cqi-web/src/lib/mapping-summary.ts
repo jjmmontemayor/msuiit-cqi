@@ -1,9 +1,13 @@
 import type { Clo, CloPloMapping, Course, Plo } from './api';
 
-type CourseWithClos = Course & { clos: Clo[] };
+// Year level and semester come from the program's curriculum, when known.
+type CourseWithClos = Course & { clos: Clo[]; yearLevel?: number | null; term?: string | null };
 
 export interface CourseBreakdown {
   courseCode: string;
+  courseTitle: string;
+  yearLevel: number | null;
+  term: string | null;
   countsByLevelId: Record<string, number>;
 }
 
@@ -25,7 +29,11 @@ export function buildPloSummary(
   mappings: CloPloMapping[],
 ): PloSummaryRow[] {
   const courseCodeByCloId = new Map<string, string>();
+  const titleByCode = new Map<string, string>();
+  const whenByCode = new Map<string, { yearLevel: number | null; term: string | null }>();
   for (const course of courses) {
+    titleByCode.set(course.code, course.title);
+    whenByCode.set(course.code, { yearLevel: course.yearLevel ?? null, term: course.term ?? null });
     for (const clo of course.clos) {
       courseCodeByCloId.set(clo.id, course.code);
     }
@@ -59,7 +67,7 @@ export function buildPloSummary(
     }
     let entry = byCourse.get(courseCode);
     if (!entry) {
-      entry = { courseCode, countsByLevelId: {} };
+      entry = { courseCode, courseTitle: titleByCode.get(courseCode) ?? '', ...(whenByCode.get(courseCode) ?? { yearLevel: null, term: null }), countsByLevelId: {} };
       byCourse.set(courseCode, entry);
     }
     entry.countsByLevelId[m.mappingLevelId] = (entry.countsByLevelId[m.mappingLevelId] ?? 0) + 1;
