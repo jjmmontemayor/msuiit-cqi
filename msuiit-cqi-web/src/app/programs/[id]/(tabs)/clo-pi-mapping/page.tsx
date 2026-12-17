@@ -195,6 +195,33 @@ export default async function CloPiMappingPage({
             </thead>
             <tbody>
               {courses.map((course) =>
+                course.clos.length === 0 ? (
+                  // A course with no CLOs yet still gets a row, so it can be found.
+                  <tr key={course.id} className="border-t border-neutral-200 dark:border-neutral-800">
+                    <td className="sticky left-0 z-10 w-36 whitespace-nowrap bg-white px-3 py-1.5 align-top font-medium dark:bg-neutral-950">
+                      <Link
+                        href={`/programs/${program.code}/courses/${course.id}?from=clo-pi-mapping`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="hover:underline"
+                      >
+                        <div>{course.code}</div>
+                        <div className="whitespace-normal text-xs font-normal text-neutral-500 dark:text-neutral-400">
+                          {course.title}
+                        </div>
+                      </Link>
+                    </td>
+                    <td
+                      colSpan={
+                        1 +
+                        plos.reduce((n, plo) => n + Math.max(1, (piByPlo.get(plo.id) ?? []).length), 0)
+                      }
+                      className="px-3 py-1.5 align-top text-xs italic text-neutral-500 dark:text-neutral-400"
+                    >
+                      No CLOs yet — open the course to add them.
+                    </td>
+                  </tr>
+                ) : (
                 course.clos.map((clo, cloIdx) => (
                   <tr
                     key={clo.id}
@@ -273,7 +300,8 @@ export default async function CloPiMappingPage({
                       });
                     })}
                   </tr>
-                )),
+                ))
+                ),
               )}
             </tbody>
           </table>

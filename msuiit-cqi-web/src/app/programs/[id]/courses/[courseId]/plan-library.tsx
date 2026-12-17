@@ -87,7 +87,7 @@ export function AddSyllabus({
         className={popover}
       >
         <p className="text-xs text-neutral-500">
-          Start a blank syllabus. To start from an existing one, use Copy.
+          Start a blank syllabus, or upload an existing syllabus PDF. To start from another syllabus here, use Copy.
         </p>
         <TermSelect academicTerms={academicTerms} />
         <label className="block text-sm">
@@ -97,6 +97,19 @@ export function AddSyllabus({
         <label className="block text-sm">
           Instructor
           <input name="instructorName" list={USER_NAMES_LIST} autoComplete="off" maxLength={255} className={field} />
+        </label>
+        <label className="block text-sm">
+          Syllabus PDF (optional)
+          <input
+            type="file"
+            name="syllabusPdf"
+            accept="application/pdf,.pdf"
+            className={field}
+          />
+          <span className="mt-1 block text-xs text-neutral-500">
+            Fills the CLOs, assessment blueprint, learning plan, grading and
+            references from an existing syllabus. Review the result after.
+          </span>
         </label>
         <button type="submit" className={primaryButton}>
           Add syllabus

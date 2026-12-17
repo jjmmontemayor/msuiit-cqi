@@ -51,32 +51,14 @@ export class CqiActionDto {
 }
 
 export class SaveCourseCqiDto {
+  // The cycle follows from the order of the course's reports.
+  @IsOptional()
   @IsIn(CQI_CYCLES)
-  cycle!: CqiCycle;
+  cycle?: CqiCycle;
 
   @IsOptional()
   @IsString()
-  culminatingOutcome?: string;
-
-  @IsOptional()
-  @IsString()
-  successFactors?: string;
-
-  @IsOptional()
-  @IsString()
-  expectationsMet?: string;
-
-  @IsOptional()
-  @IsString()
-  adjustments?: string;
-
-  @IsOptional()
-  @IsString()
-  resources?: string;
-
-  @IsOptional()
-  @IsString()
-  previousResults?: string;
+  reflection?: string;
 
   @IsOptional()
   @IsString()

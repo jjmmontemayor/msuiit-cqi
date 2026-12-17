@@ -21,13 +21,7 @@ export async function saveCourseCqi(
   await apiFetch(`/course-offerings/${offeringId}/cqi`, {
     method: 'PUT',
     body: JSON.stringify({
-      cycle: str('cycle'),
-      culminatingOutcome: str('culminatingOutcome'),
-      successFactors: str('successFactors'),
-      expectationsMet: str('expectationsMet'),
-      adjustments: str('adjustments'),
-      resources: str('resources'),
-      previousResults: str('previousResults'),
+      reflection: str('reflection'),
       preparedBy: str('preparedBy'),
       endorsedBy: str('endorsedBy'),
       approvedBy: str('approvedBy'),

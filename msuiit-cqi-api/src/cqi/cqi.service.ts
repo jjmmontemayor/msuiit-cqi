@@ -50,6 +50,20 @@ export class CqiService {
     return offering;
   }
 
+  // The cycle of a course's report follows from the order the course's
+  // reports were first saved: the first is the first cycle, the second the
+  // second, and any after that continuous. A report not saved yet comes last.
+  private async cycleOf(offering: { id: string; courseId: string }) {
+    const reports = await this.prisma.courseCqiReport.findMany({
+      where: { courseOffering: { courseId: offering.courseId } },
+      orderBy: { createdAt: 'asc' },
+      select: { courseOfferingId: true },
+    });
+    const at = reports.findIndex((r) => r.courseOfferingId === offering.id);
+    const n = at >= 0 ? at + 1 : reports.length + 1;
+    return n === 1 ? 'FIRST' : n === 2 ? 'SECOND' : 'CONTINUOUS';
+  }
+
   // Improvement Monitor rows of the most recent earlier report of the course,
   // offered as a starting point for the next cycle.
   private async previousActions(
@@ -136,13 +150,8 @@ export class CqiService {
       instructorName: offering.instructorName,
       population: new Set(attainments.map((a) => a.enrollmentId)).size,
       clos,
-      cycle: report?.cycle ?? 'FIRST',
-      culminatingOutcome: report?.culminatingOutcome ?? null,
-      successFactors: report?.successFactors ?? null,
-      expectationsMet: report?.expectationsMet ?? null,
-      adjustments: report?.adjustments ?? null,
-      resources: report?.resources ?? null,
-      previousResults: report?.previousResults ?? null,
+      cycle: await this.cycleOf(offering),
+      reflection: report ? this.reflectionOf(report) : null,
       preparedBy: report?.preparedBy ?? offering.instructorName,
       endorsedBy: report?.endorsedBy ?? null,
       approvedBy: report?.approvedBy ?? offering.approvedBy,
@@ -158,16 +167,31 @@ export class CqiService {
     };
   }
 
+  // Reports saved before the reflection became one text hold five answers.
+  private reflectionOf(r: {
+    reflection: string | null;
+    successFactors: string | null;
+    expectationsMet: string | null;
+    adjustments: string | null;
+    resources: string | null;
+    previousResults: string | null;
+  }) {
+    if (r.reflection != null) return r.reflection;
+    const old = [
+      r.successFactors,
+      r.expectationsMet,
+      r.adjustments,
+      r.resources,
+      r.previousResults,
+    ].filter((t): t is string => !!t?.trim());
+    return old.length ? old.join('\n\n') : null;
+  }
+
   async saveCourseReport(offeringId: string, dto: SaveCourseCqiDto) {
-    await this.findOffering(offeringId);
+    const offering = await this.findOffering(offeringId);
     const fields = {
-      cycle: dto.cycle,
-      culminatingOutcome: blankToNull(dto.culminatingOutcome),
-      successFactors: blankToNull(dto.successFactors),
-      expectationsMet: blankToNull(dto.expectationsMet),
-      adjustments: blankToNull(dto.adjustments),
-      resources: blankToNull(dto.resources),
-      previousResults: blankToNull(dto.previousResults),
+      cycle: await this.cycleOf(offering),
+      reflection: blankToNull(dto.reflection),
       preparedBy: blankToNull(dto.preparedBy),
       endorsedBy: blankToNull(dto.endorsedBy),
       approvedBy: blankToNull(dto.approvedBy),
@@ -260,7 +284,6 @@ export class CqiService {
       term: offering.academicTerm,
       population: report.population,
       cycle: report.cycle,
-      culminatingOutcome: report.culminatingOutcome,
       clos: report.clos,
       surveys,
       plos: data.plos.map((p, i) => ({
@@ -270,13 +293,7 @@ export class CqiService {
       })),
       // Rows carried from an earlier cycle only count once they're saved.
       actions: report.actionsCarriedOver ? [] : report.actions,
-      reflections: [
-        report.successFactors,
-        report.expectationsMet,
-        report.adjustments,
-        report.resources,
-        report.previousResults,
-      ],
+      reflection: report.reflection,
       preparedBy: report.preparedBy,
       endorsedBy: report.endorsedBy,
       approvedBy: report.approvedBy,

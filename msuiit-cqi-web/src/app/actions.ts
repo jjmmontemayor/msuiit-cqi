@@ -4,6 +4,8 @@ import { ASSESSMENT_TYPES } from '@/app/programs/[id]/courses/[courseId]/learnin
 import { renumberedWeeks, weekLabel } from '@/lib/weeks';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
+import { cookies } from 'next/headers';
+import { FLASH_COOKIE } from '@/lib/session';
 import { apiFetch, ApiError, type AttainmentUploadResult, type Clo, type MappingLevel } from '@/lib/api';
 
 function str(formData: FormData, key: string): string {
@@ -1046,7 +1048,33 @@ export async function reuseLearningPlan(
 ) {
   formData.set('copyLearningPlanFromOfferingId', sourceOfferingId);
   const newId = await createOfferingWithCopy(courseId, formData);
+  // An existing syllabus PDF, read to fill the new syllabus.
+  const file = formData.get('syllabusPdf');
+  let importNote = '';
+  if (newId && file instanceof File && file.size > 0) {
+    const body = new FormData();
+    body.set('file', file);
+    try {
+      const r = await apiFetch<{
+        weeks: number;
+        tasks: number;
+        closMatched: number;
+        closCreated: number;
+        warnings: string[];
+      }>(`/course-offerings/${newId}/import-pdf`, { method: 'POST', body });
+      importNote = `Imported from PDF - ${r.weeks} weeks, ${r.tasks} assessment tasks${
+        r.warnings.length ? `, ${r.warnings.length} to check` : ''
+      }. Please review`;
+    } catch (err) {
+      importNote = `Syllabus added but the PDF could not be imported - ${
+        err instanceof ApiError ? err.message.replace(/:/g, ' ').slice(0, 80) : 'upload failed'
+      }`;
+    }
+  }
   revalidateCoursePaths(programId, courseId);
+  if (importNote) {
+    (await cookies()).set(FLASH_COOKIE, `${importNote}:${Date.now()}`, { maxAge: 10, path: '/' });
+  }
   if (newId) redirect(`/programs/${programId}/courses/${courseId}?offeringId=${newId}`);
 }
 

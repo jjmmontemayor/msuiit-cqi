@@ -400,12 +400,7 @@ export interface CourseCqiReport {
     targetMet: boolean | null;
   }[];
   cycle: CqiCycle;
-  culminatingOutcome: string | null;
-  successFactors: string | null;
-  expectationsMet: string | null;
-  adjustments: string | null;
-  resources: string | null;
-  previousResults: string | null;
+  reflection: string | null;
   preparedBy: string | null;
   endorsedBy: string | null;
   approvedBy: string | null;

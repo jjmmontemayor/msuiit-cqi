@@ -719,9 +719,12 @@ model CourseCqiReport {
   adjustments        String?
   resources          String?
   previousResults    String?  @map("previous_results")
+  // The reflection as one text (the five fields above are the older form).
+  reflection         String?
   preparedBy         String?  @map("prepared_by")
   endorsedBy         String?  @map("endorsed_by")
   approvedBy         String?  @map("approved_by")
+  createdAt          DateTime @default(now()) @map("created_at")
   updatedAt          DateTime @updatedAt @map("updated_at")
 
   courseOffering CourseOffering @relation(fields: [courseOfferingId], references: [id], onDelete: Cascade)

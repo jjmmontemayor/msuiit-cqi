@@ -23,13 +23,15 @@ const field =
 const button =
   'rounded-md bg-neutral-900 px-4 py-1.5 text-sm font-medium text-white hover:bg-neutral-700 dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-neutral-300';
 
-const REFLECTIONS = [
-  ['successFactors', 'What contributed to student success and/or lack of success?'],
-  ['expectationsMet', 'Did student achievement of outcomes meet your expectations for successfully teaching to each outcome?'],
-  ['adjustments', 'Based on your answers above, what course adjustments are warranted (curricular, pedagogical, student instruction, etc.)?'],
-  ['resources', 'What resources would be required for those adjustments (materials, training, equipment, etc.)? What budget implications result?'],
-  ['previousResults', 'Describe the results of any adjustments made from the last assessment of this course (if applicable) and their effectiveness.'],
-] as const;
+const REFLECTION_GUIDE = [
+  'What contributed to student success and/or lack of success?',
+  'Did student achievement of outcomes meet your expectations for successfully teaching to each outcome?',
+  'Based on your answers above, what course adjustments are warranted (curricular, pedagogical, student instruction, etc.)?',
+  'What resources would be required for those adjustments (materials, training, equipment, etc.)? What budget implications result?',
+  'Describe the results of any adjustments made from the last assessment of this course (if applicable) and their effectiveness.',
+];
+
+const CYCLE_NAMES = { FIRST: 'First cycle', SECOND: 'Second cycle', CONTINUOUS: 'Continuous cycle' } as const;
 
 const ACTION_COLUMNS = [
   ['actionTaken', 'CQI action taken (second or continuing cycle)'],
@@ -145,23 +147,14 @@ export default async function CourseCqiPage({
       <fieldset disabled={!canEdit} className="min-w-0 space-y-8">
         <section>
           <h2 className="text-lg font-medium">Session</h2>
-          <div className="mt-3 grid gap-3 sm:grid-cols-4">
-            <label className="text-sm">
+          <div className="mt-3">
+            <div className="text-sm">
               CQI cycle
-              <select name="cycle" defaultValue={report.cycle} className={field}>
-                <option value="FIRST">First cycle</option>
-                <option value="SECOND">Second cycle</option>
-                <option value="CONTINUOUS">Continuous cycle</option>
-              </select>
-            </label>
-            <label className="text-sm sm:col-span-3">
-              Culminating outcome: students will be able to…
-              <input
-                name="culminatingOutcome"
-                defaultValue={report.culminatingOutcome ?? ''}
-                className={field}
-              />
-            </label>
+              <p className="mt-1 py-1.5 font-medium">{CYCLE_NAMES[report.cycle]}</p>
+              <p className="text-xs text-neutral-500">
+                Set by the order this course&apos;s CQI reports were first saved.
+              </p>
+            </div>
           </div>
         </section>
 
@@ -267,19 +260,24 @@ export default async function CourseCqiPage({
           </div>
         </section>
 
-        <section className="space-y-3">
+        <section className="space-y-2">
           <h2 className="text-lg font-medium">Reflections</h2>
-          {REFLECTIONS.map(([name, question], i) => (
-            <label key={name} className="block text-sm">
-              {i + 1}. {question}
-              <textarea
-                name={name}
-                rows={3}
-                defaultValue={report[name] ?? ''}
-                className={field}
-              />
-            </label>
-          ))}
+          <p className="text-sm text-neutral-600 dark:text-neutral-400">
+            Write your reflection in your own words. These questions are only a
+            guide, so you do not need to answer each one:
+          </p>
+          <ul className="list-disc space-y-0.5 pl-5 text-sm text-neutral-600 dark:text-neutral-400">
+            {REFLECTION_GUIDE.map((q) => (
+              <li key={q}>{q}</li>
+            ))}
+          </ul>
+          <textarea
+            name="reflection"
+            rows={14}
+            defaultValue={report.reflection ?? ''}
+            aria-label="Reflections"
+            className={field}
+          />
         </section>
 
         <section>

@@ -23,7 +23,6 @@ export interface CourseCqiDocument {
   };
   population: number;
   cycle: string;
-  culminatingOutcome: string | null;
   clos: {
     code: string;
     description: string;
@@ -52,7 +51,7 @@ export interface CourseCqiDocument {
     suggestion: string | null;
     outcomes: string | null;
   }[];
-  reflections: (string | null)[];
+  reflection: string | null;
   preparedBy: string | null;
   endorsedBy: string | null;
   approvedBy: string | null;
@@ -133,13 +132,7 @@ export function buildCourseCqiTyp(d: CourseCqiDocument): string {
 
 = Course Learning Outcomes (CLOs)
 
-${
-  d.culminatingOutcome
-    ? `At the end of the semester, the students will be able to ${multiline(d.culminatingOutcome)}
-
-To achieve this, students should be able to:`
-    : 'At the end of the semester, students should be able to:'
-}
+At the end of the semester, students should be able to:
 
 ${d.clos.map((c) => `*${esc(c.code)}:* ${multiline(c.description)}`).join(' \\\n') || '_No course learning outcomes defined yet._'}
 
@@ -190,16 +183,10 @@ ${surveyTables.join('\n\n')}`
 
 = Reflections
 
-${REFLECTION_QUESTIONS.map(
-  (q, i) =>
-    `+ ${q}${
-      d.reflections[i]
-        ? `
+_Guide questions:_
+${REFLECTION_QUESTIONS.map((q) => `- ${q}`).join('\n')}
 
-  #block(inset: (left: 0pt))[${multiline(d.reflections[i])}]`
-        : '\n\n  #v(2em)'
-    }`,
-).join('\n')}
+${d.reflection ? multiline(d.reflection) : '#v(6em)'}
 
 = Approval
 

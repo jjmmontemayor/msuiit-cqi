@@ -38,6 +38,18 @@ export function MappingTable({
 }) {
   const [editingCourseId, setEditingCourseId] = useState<string | null>(null);
   const levelsById = buildLevelsById(mappingLevels);
+  const [freshCourseIds] = useState(
+    () =>
+      new Set(
+        courses
+          .filter(
+            (c) =>
+              c.clos.length > 0 &&
+              !c.clos.some((clo) => mappings.some((m) => m.cloId === clo.id)),
+          )
+          .map((c) => c.id),
+      ),
+  );
 
   const levelByCloAndPlo = new Map<string, CloPloMapping>();
   for (const m of mappings) {
@@ -64,6 +76,35 @@ export function MappingTable({
       <tbody>
         {courses.map((course) => {
           const isEditing = editable && editingCourseId === course.id;
+          // A course that had nothing mapped when the page opened keeps its
+          // level pickers showing while it is being mapped, without the pencil.
+          const showPickers = isEditing || (editable && freshCourseIds.has(course.id));
+          // A course with no CLOs yet still gets a row, so it can be found.
+          if (course.clos.length === 0) {
+            return (
+              <tr key={course.id} className="border-t border-neutral-200 dark:border-neutral-800">
+                <td className="sticky left-0 z-10 w-36 whitespace-nowrap bg-white px-3 py-1.5 align-top font-medium dark:bg-neutral-950">
+                  <Link
+                    href={`/programs/${programCode}/courses/${course.id}?from=mappings`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="hover:underline"
+                  >
+                    <div>{course.code}</div>
+                    <div className="whitespace-normal text-xs font-normal text-neutral-500 dark:text-neutral-400">
+                      {course.title}
+                    </div>
+                  </Link>
+                </td>
+                <td
+                  colSpan={plos.length + 1}
+                  className="px-3 py-1.5 align-top text-xs italic text-neutral-500 dark:text-neutral-400"
+                >
+                  No CLOs yet — open the course to add them.
+                </td>
+              </tr>
+            );
+          }
           return course.clos.map((clo, cloIdx) => (
             <tr key={clo.id} className="border-t border-neutral-200 dark:border-neutral-800">
               {cloIdx === 0 && (
@@ -129,7 +170,7 @@ export function MappingTable({
                 const mapping = levelByCloAndPlo.get(`${clo.id}::${plo.id}`);
                 return (
                   <td key={plo.id} className="px-3 py-1.5 text-center">
-                    {isEditing ? (
+                    {showPickers ? (
                       <MappingCell
                         programId={programId}
                         curriculumVersionId={curriculumVersionId}

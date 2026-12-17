@@ -11,7 +11,11 @@ import {
   Put,
   Query,
   Res,
+  UploadedFile,
+  UseInterceptors,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { SyllabusPdfImportService } from './pdf-import/pdf-import.service';
 import type { Response } from 'express';
 import { SyllabusService, type ExportFile } from './syllabus.service';
 import {
@@ -34,7 +38,18 @@ function send(res: Response, file: ExportFile) {
 
 @Controller()
 export class SyllabusController {
-  constructor(private readonly syllabusService: SyllabusService) {}
+  constructor(
+    private readonly syllabusService: SyllabusService,
+    private readonly pdfImport: SyllabusPdfImportService,
+  ) {}
+
+  // Fills a syllabus from an uploaded syllabus PDF.
+  @Post('course-offerings/:id/import-pdf')
+  @Can(TEACH, 'param.id:offering')
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 10 * 1024 * 1024 } }))
+  importPdf(@Param('id') id: string, @UploadedFile() file: Express.Multer.File) {
+    return this.pdfImport.importPdf(id, file);
+  }
 
   @Get('course-offerings/:id/blueprint')
   @Can(READ, 'param.id:offering')
