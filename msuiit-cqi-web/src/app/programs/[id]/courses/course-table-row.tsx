@@ -54,17 +54,36 @@ export function CourseTableRow({
   tone: string;
 }) {
   const [editing, setEditing] = useState(false);
+  // Controlled, so React's form reset after a save can't flip a field back to
+  // its old value while the page reloads.
+  const [codeValue, setCodeValue] = useState(code);
+  const [titleValue, setTitleValue] = useState(title);
+  const [creditsValue, setCreditsValue] = useState(credits == null ? "" : String(credits));
+  const [yearValue, setYearValue] = useState(yearLevel == null ? "" : String(yearLevel));
+  const [termValue, setTermValue] = useState(term ?? "");
   const detailsForm = `details-${id}`;
   const scheduleForm = `schedule-${id}`;
 
   const saveOnBlur = (e: React.FocusEvent<HTMLInputElement>) => {
     const input = e.currentTarget;
-    if (input.value !== input.defaultValue && input.form?.checkValidity()) {
+    const saved: Record<string, string> = {
+      code,
+      title,
+      credits: credits == null ? "" : String(credits),
+    };
+    if (input.value !== saved[input.name] && input.form?.checkValidity()) {
       input.form.requestSubmit();
     }
   };
-  const saveOnChange = (e: React.ChangeEvent<HTMLSelectElement>) =>
-    e.currentTarget.form?.requestSubmit();
+  const saveSchedule = (
+    e: React.ChangeEvent<HTMLSelectElement>,
+    set: (value: string) => void,
+  ) => {
+    set(e.currentTarget.value);
+    const form = e.currentTarget.form;
+    // Wait for the new value to reach the select before the form is read.
+    queueMicrotask(() => form?.requestSubmit());
+  };
 
   return (
     <tr
@@ -79,7 +98,8 @@ export function CourseTableRow({
             name="code"
             required
             maxLength={20}
-            defaultValue={code}
+            value={codeValue}
+            onChange={(e) => setCodeValue(e.target.value)}
             aria-label={`Code of ${code}`}
             onBlur={saveOnBlur}
             className={`${field} w-24`}
@@ -97,7 +117,8 @@ export function CourseTableRow({
             name="title"
             required
             maxLength={255}
-            defaultValue={title}
+            value={titleValue}
+            onChange={(e) => setTitleValue(e.target.value)}
             aria-label={`Title of ${code}`}
             onBlur={saveOnBlur}
             className={field}
@@ -118,9 +139,9 @@ export function CourseTableRow({
           <select
             form={scheduleForm}
             name="yearLevel"
-            defaultValue={yearLevel ?? ""}
+            value={yearValue}
             aria-label={`Year for ${code}`}
-            onChange={saveOnChange}
+            onChange={(e) => saveSchedule(e, setYearValue)}
             className={field}
           >
             <option value="">&mdash;</option>
@@ -139,9 +160,9 @@ export function CourseTableRow({
           <select
             form={scheduleForm}
             name="term"
-            defaultValue={term ?? ""}
+            value={termValue}
             aria-label={`Semester for ${code}`}
-            onChange={saveOnChange}
+            onChange={(e) => saveSchedule(e, setTermValue)}
             className={field}
           >
             <option value="">&mdash;</option>
@@ -165,7 +186,8 @@ export function CourseTableRow({
             name="credits"
             type="number"
             min={0}
-            defaultValue={credits ?? ""}
+            value={creditsValue}
+            onChange={(e) => setCreditsValue(e.target.value)}
             aria-label={`Units of ${code}`}
             onBlur={saveOnBlur}
             className={`${field} w-16 text-right`}
