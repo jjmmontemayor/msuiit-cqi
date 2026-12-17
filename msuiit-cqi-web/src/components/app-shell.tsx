@@ -134,13 +134,13 @@ export function AppShell({
     .toUpperCase();
 
   // The dashboard of the selected program; all programs when none is.
-  const dashboardHref = current ? `/admin/programs/${current.id}/dashboard` : '/admin';
+  const dashboardHref = current ? `/programs/${current.id}/dashboard` : '/dashboard';
 
   const manage = current
     ? [
-        { href: `/admin/programs/${current.id}/settings/learning-outcomes`, label: 'Program Learning Outcomes' },
-        { href: `/admin/programs/${current.id}/courses`, label: 'Courses' },
-        { href: `/admin/programs/${current.id}/settings/cohorts`, label: 'Student Batches' },
+        { href: `/programs/${current.id}/setup/learning-outcomes`, label: 'Program Learning Outcomes' },
+        { href: `/programs/${current.id}/courses`, label: 'Courses' },
+        { href: `/programs/${current.id}/setup/cohorts`, label: 'Student Batches' },
       ]
     : [];
 
@@ -214,8 +214,8 @@ export function AppShell({
                 {user.actingAdmin && (
                   <>
                     <Link
-                      href="/admin/academic-terms"
-                      className={link('/admin/academic-terms', 'manage')}
+                      href="/academic-terms"
+                      className={link('/academic-terms', 'manage')}
                     >
                       Academic Terms
                     </Link>

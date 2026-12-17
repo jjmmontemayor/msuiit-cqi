@@ -56,15 +56,9 @@ export default async function CloPiMappingPage({
     return (
       <p className="text-sm text-neutral-500">
         No curriculum versions set up for this program yet — CLO-PI mapping
-        is scoped per version, so{' '}
-        {canEdit ? (
-          <Link href={`/admin/programs/${program.id}`} className="underline">
-            add one in Admin
-          </Link>
-        ) : (
-          'an admin needs to add one'
-        )}
-        .
+        is scoped per version. Set up the program&apos;s PLOs and add its courses first (the first
+        course added creates a version automatically), or add a version in
+        Program Settings.
       </p>
     );
   }
@@ -206,7 +200,7 @@ export default async function CloPiMappingPage({
                         className="sticky left-0 z-10 w-36 whitespace-nowrap bg-white px-3 py-1.5 align-top font-medium dark:bg-neutral-950"
                       >
                         <Link
-                          href={`/programs/${program.code}/courses/${course.id}`}
+                          href={`/programs/${program.code}/courses/${course.id}?from=clo-pi-mapping`}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="hover:underline"

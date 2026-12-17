@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateCurriculumCourseDto } from './dto/create-curriculum-course.dto';
 import { UpdateCurriculumCourseDto } from './dto/update-curriculum-course.dto';
@@ -82,8 +86,38 @@ export class CurriculumCoursesService {
     return this.prisma.curriculumCourse.update({ where: { id }, data: dto });
   }
 
+  // Takes a course out of the program. When another program also uses the
+  // course, it is only unlinked from this one and everything else is kept.
+  // Otherwise the course itself and its CLOs are deleted, which is refused
+  // while it has a syllabus or locked CLOs (that work would be lost).
   async remove(id: string) {
-    await this.findOne(id);
-    return this.prisma.curriculumCourse.delete({ where: { id } });
+    const link = await this.findOne(id);
+    const usedElsewhere = await this.prisma.curriculumCourse.count({
+      where: { courseId: link.courseId, id: { not: id } },
+    });
+    if (usedElsewhere > 0) {
+      await this.prisma.curriculumCourse.delete({ where: { id } });
+      return link;
+    }
+
+    const [syllabi, lockedClos] = await Promise.all([
+      this.prisma.courseOffering.count({ where: { courseId: link.courseId } }),
+      this.prisma.clo.count({
+        where: { courseId: link.courseId, isLocked: true },
+      }),
+    ]);
+    if (syllabi > 0) {
+      throw new ConflictException(
+        'This course has a syllabus, so it cannot be deleted. Delete its syllabi first.',
+      );
+    }
+    if (lockedClos > 0) {
+      throw new ConflictException(
+        'This course has locked CLOs, so it cannot be deleted. Unlock them first.',
+      );
+    }
+    await this.prisma.curriculumCourse.delete({ where: { id } });
+    await this.prisma.course.delete({ where: { id: link.courseId } });
+    return link;
   }
 }

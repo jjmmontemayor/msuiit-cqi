@@ -35,12 +35,13 @@ import {
   SyllabusInfoForm,
   sortNewestFirst,
 } from "./plan-library";
-import { AddEntryForm } from "@/app/admin/programs/[id]/courses/[courseId]/learning-plan/add-entry-form";
-import { LearningPlanTable } from "@/app/admin/programs/[id]/courses/[courseId]/learning-plan/learning-plan-table";
+import { BackLink } from "./back-link";
+import { AddEntryForm } from "@/app/programs/[id]/courses/[courseId]/learning-plan/add-entry-form";
+import { LearningPlanTable } from "@/app/programs/[id]/courses/[courseId]/learning-plan/learning-plan-table";
 import {
   BlueprintPanel,
   SyllabusPanel,
-} from "@/app/admin/programs/[id]/courses/[courseId]/learning-plan/syllabus-panel";
+} from "@/app/programs/[id]/courses/[courseId]/learning-plan/syllabus-panel";
 
 export const dynamic = "force-dynamic";
 
@@ -175,12 +176,11 @@ export default async function CourseDetailsPage({
     <div className="space-y-8">
       {canEdit && <UserNames />}
       <div>
-        <Link
-          href={`/programs/${program.code}`}
+        <BackLink
+          programCode={program.code}
+          courseId={course.id}
           className="text-sm text-neutral-500 hover:underline"
-        >
-          &larr; {program.code}
-        </Link>
+        />
         <div className="mt-1 flex items-center gap-2">
           <h1 className="text-2xl font-semibold">
             {course.code} — {course.title}

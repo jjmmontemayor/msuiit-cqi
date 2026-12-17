@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { MappingCell } from '../../../../admin/programs/[id]/mappings/mapping-cell';
+import { MappingCell } from '@/app/programs/[id]/(tabs)/mappings/mapping-cell';
 import { CheckIcon, PencilIcon } from '@/components/icon-buttons';
 import { CloTextCell } from './clo-text-cell';
 import { ClampableText } from '@/components/clampable-text';
@@ -82,7 +82,7 @@ export function MappingTable({
                 >
                   <div className="flex items-center gap-1.5">
                     <Link
-                      href={`/programs/${programCode}/courses/${course.id}`}
+                      href={`/programs/${programCode}/courses/${course.id}?from=mappings`}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="hover:underline"

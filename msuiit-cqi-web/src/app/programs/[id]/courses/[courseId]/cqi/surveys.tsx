@@ -4,7 +4,7 @@ import { apiFetch, type CourseSurvey } from '@/lib/api';
 import { CopyLink } from './copy-link';
 import { DeleteButton } from '@/components/icon-buttons';
 import { cloShade } from '@/lib/clo-shades';
-import { ConfirmForm } from '@/app/admin/programs/[id]/courses/[courseId]/learning-plan/confirm-form';
+import { ConfirmForm } from '@/app/programs/[id]/courses/[courseId]/learning-plan/confirm-form';
 
 const button =
   'rounded-md border border-neutral-300 px-3 py-1.5 text-sm hover:bg-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-900';

@@ -70,15 +70,9 @@ export default async function MappingsPage({
     return (
       <p className="text-sm text-neutral-500">
         No curriculum versions set up for this program yet — CLO-PLO mapping
-        is scoped per version, so{' '}
-        {canEdit ? (
-          <Link href={`/admin/programs/${program.id}`} className="underline">
-            add one in Admin
-          </Link>
-        ) : (
-          'an admin needs to add one'
-        )}
-        .
+        is scoped per version. Set up the program&apos;s PLOs and add its courses first (the first
+        course added creates a version automatically), or add a version in
+        Program Settings.
       </p>
     );
   }
@@ -126,7 +120,7 @@ export default async function MappingsPage({
         <p className="text-sm text-neutral-500">
           No courses set up for this program yet —{' '}
           {canEdit ? (
-            <Link href={`/admin/programs/${program.id}`} className="underline">
+            <Link href={`/programs/${program.id}/setup/details`} className="underline">
               add some in Admin
             </Link>
           ) : (
@@ -173,7 +167,7 @@ export default async function MappingsPage({
             <h2 className="text-lg font-medium">CLO-PLO Weight Computation</h2>
             {canEdit && (
             <Link
-              href={`/admin/programs/${program.id}`}
+              href={`/programs/${program.id}/setup/details`}
  title="Edit weights"
  aria-label="Edit weights"
  className={iconLinkClass}

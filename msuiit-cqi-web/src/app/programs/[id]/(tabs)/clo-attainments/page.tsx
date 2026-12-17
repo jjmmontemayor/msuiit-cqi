@@ -148,7 +148,7 @@ export default async function CloAttainmentsPage({
                     className="border-l border-neutral-200 px-3 py-2 text-center dark:border-neutral-800"
                   >
                     <Link
-                      href={`/programs/${program.code}/courses/${course.id}`}
+                      href={`/programs/${program.code}/courses/${course.id}?from=clo-attainments`}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="hover:underline"

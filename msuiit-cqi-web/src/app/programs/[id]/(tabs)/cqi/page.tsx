@@ -87,7 +87,7 @@ export default async function ProgramCqiPage({
           students in a batch who have scores in the period. The{' '}
           {canEdit ? (
             <Link
-              href={`/admin/programs/${program.id}/settings/details`}
+              href={`/programs/${program.id}/setup/details`}
               className="underline"
             >
               department is set in program settings

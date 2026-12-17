@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Post } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Patch, Post } from '@nestjs/common';
 import { Public, SignedIn } from './access';
 import type { AuthUser } from './access.service';
 import { AuthService } from './auth.service';
@@ -6,6 +6,7 @@ import { CurrentUser } from './current-user';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { GoogleLoginDto } from './dto/google-login.dto';
 import { LoginDto } from './dto/login.dto';
+import { UpdateProfileDto } from './dto/update-profile.dto';
 
 @Controller('auth')
 export class AuthController {
@@ -27,6 +28,22 @@ export class AuthController {
   @SignedIn()
   me(@CurrentUser() user: AuthUser) {
     return user;
+  }
+
+  @Get('profile')
+  @SignedIn()
+  profile(@CurrentUser() user: AuthUser) {
+    return this.authService.getProfile(user.id);
+  }
+
+  @Patch('profile')
+  @SignedIn()
+  @HttpCode(204)
+  async updateProfile(
+    @CurrentUser() user: AuthUser,
+    @Body() dto: UpdateProfileDto,
+  ) {
+    await this.authService.updateProfile(user.id, dto);
   }
 
   @Post('change-password')

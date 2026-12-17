@@ -159,7 +159,7 @@ export function SyllabusSummary({
   offering: CourseOffering;
   blueprint: OfferingBlueprint;
 }) {
-  const base = `/admin/programs/${programId}/courses/${courseId}/learning-plan/export?offeringId=${offering.id}`;
+  const base = `/programs/${programId}/courses/${courseId}/learning-plan/export?offeringId=${offering.id}`;
   const references = (offering.references ?? "")
     .split(/\r?\n/)
     .map((r) => r.trim())

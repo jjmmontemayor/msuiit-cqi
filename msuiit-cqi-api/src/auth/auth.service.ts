@@ -16,6 +16,8 @@ import { OAuth2Client } from 'google-auth-library';
 import { PrismaService } from '../prisma/prisma.service';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { LoginDto } from './dto/login.dto';
+import { UpdateProfileDto } from './dto/update-profile.dto';
+import { open, seal } from './secret-box';
 import { SALT_ROUNDS } from './password';
 
 const MAX_FAILURES = 10;
@@ -131,18 +133,16 @@ export class AuthService implements OnApplicationBootstrap {
     }
 
     let user = await this.prisma.user.findUnique({ where: { email } });
-    let temporaryPassword: string | undefined;
     if (!user && this.config.get<string>('GOOGLE_AUTO_CREATE') !== 'false') {
-      temporaryPassword = randomBytes(9).toString('base64url');
-      user = await this.createFromGoogle(email, payload.name, temporaryPassword);
+      user = await this.createFromGoogle(
+        email,
+        payload.name,
+        randomBytes(9).toString('base64url'),
+      );
     }
     if (!user?.isActive) throw denied;
     await this.recordLogin(user.id, 'google');
-    // The temporary password is returned this once, for a new account only.
-    return {
-      accessToken: await this.jwtService.signAsync({ sub: user.id }),
-      temporaryPassword,
-    };
+    return { accessToken: await this.jwtService.signAsync({ sub: user.id }) };
   }
 
   // Beta testing: the first Google sign-in makes the account, as chair of every
@@ -163,6 +163,7 @@ export class AuthService implements OnApplicationBootstrap {
         fullName: name?.trim() || email.split('@')[0],
         passwordHash: await bcrypt.hash(temporaryPassword, SALT_ROUNDS),
         passwordIsTemporary: true,
+        generatedPassword: seal(temporaryPassword, this.secret()),
         programRoles: {
           create: programs.map((p) => ({
             programId: p.id,
@@ -170,6 +171,59 @@ export class AuthService implements OnApplicationBootstrap {
           })),
         },
       },
+    });
+  }
+
+  private secret() {
+    return this.config.getOrThrow<string>('JWT_SECRET');
+  }
+
+  async getProfile(userId: string) {
+    const [user, colleges, departments] = await Promise.all([
+      this.prisma.user.findUniqueOrThrow({ where: { id: userId } }),
+      this.prisma.college.findMany({
+        select: { id: true, code: true, name: true },
+        orderBy: { name: 'asc' },
+      }),
+      this.prisma.department.findMany({
+        select: { id: true, code: true, name: true, collegeId: true },
+        orderBy: { name: 'asc' },
+      }),
+    ]);
+    return {
+      fullName: user.fullName,
+      email: user.email,
+      collegeId: user.collegeId,
+      departmentId: user.departmentId,
+      colleges,
+      departments,
+      // Only while it is still the generated one.
+      generatedPassword:
+        user.passwordIsTemporary && user.generatedPassword
+          ? open(user.generatedPassword, this.secret())
+          : null,
+    };
+  }
+
+  async updateProfile(userId: string, dto: UpdateProfileDto) {
+    const collegeId = dto.collegeId || null;
+    const departmentId = dto.departmentId || null;
+    if (departmentId) {
+      const department = await this.prisma.department.findUnique({
+        where: { id: departmentId },
+      });
+      if (!department || department.collegeId !== collegeId) {
+        throw new BadRequestException(
+          'Pick a department of the selected college.',
+        );
+      }
+    }
+    if (collegeId) {
+      await this.prisma.college.findUniqueOrThrow({ where: { id: collegeId } });
+    }
+    await this.prisma.user.update({
+      where: { id: userId },
+      data: { collegeId, departmentId },
     });
   }
 
@@ -200,6 +254,7 @@ export class AuthService implements OnApplicationBootstrap {
       data: {
         passwordHash: await bcrypt.hash(dto.newPassword, SALT_ROUNDS),
         passwordIsTemporary: false,
+        generatedPassword: null,
       },
     });
   }

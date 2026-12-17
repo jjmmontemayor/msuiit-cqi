@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useTransition } from 'react';
-import { updateCloText } from '../../../../admin/actions';
+import { updateCloText } from '@/app/actions';
 import type { Clo } from '@/lib/api';
 
 export function CloTextCell({

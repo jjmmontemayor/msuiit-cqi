@@ -4,7 +4,7 @@ import { useActionState, useState } from 'react';
 import {
   uploadAttainmentSheet,
   type UploadAttainmentSheetState,
-} from '../../../../admin/actions';
+} from '@/app/actions';
 import type { AcademicTerm, CourseOffering } from '@/lib/api';
 
 export function AttainmentUploadForm({
@@ -140,7 +140,7 @@ export function AttainmentUploadForm({
         {!offeringId && academicYears.length === 0 && (
           <p className="text-xs text-amber-600 dark:text-amber-400 sm:col-span-4">
             No academic terms set up yet — ask an admin to{' '}
-            <a href="/admin/academic-terms" className="underline">
+            <a href="/academic-terms" className="underline">
               add one
             </a>{' '}
             before uploading.

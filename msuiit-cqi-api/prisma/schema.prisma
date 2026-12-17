@@ -21,9 +21,26 @@ model College {
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
-  programs Program[]
+  programs    Program[]
+  departments Department[]
+  users       User[]
 
   @@map("colleges")
+}
+
+// A department of a college, picked on a person's profile.
+model Department {
+  id        String   @id @default(uuid())
+  collegeId String   @map("college_id")
+  code      String
+  name      String
+  createdAt DateTime @default(now()) @map("created_at")
+
+  college College @relation(fields: [collegeId], references: [id], onDelete: Cascade)
+  users   User[]
+
+  @@unique([collegeId, code])
+  @@map("departments")
 }
 
 model Program {
@@ -564,6 +581,14 @@ model User {
   lastLoginAt         DateTime? @map("last_login_at")
   // "google" or "password".
   lastLoginMethod     String?   @map("last_login_method")
+  // Shown on the person's profile; they pick these themselves.
+  collegeId           String?     @map("college_id")
+  departmentId        String?     @map("department_id")
+  college             College?    @relation(fields: [collegeId], references: [id], onDelete: SetNull)
+  department          Department? @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  // The password generated at a first Google sign-in, encrypted, kept only
+  // until the person sets their own so their profile can show it.
+  generatedPassword   String?   @map("generated_password")
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")

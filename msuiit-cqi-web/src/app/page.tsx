@@ -2,7 +2,7 @@ import { unstable_rethrow } from 'next/navigation';
 import { apiFetch, type Program } from '@/lib/api';
 import { ProgramList } from '@/components/program-list';
 import { canManageAnywhere, getMe } from '@/lib/me';
-import { createProgram } from './admin/actions';
+import { createProgram } from '@/app/actions';
 
 // Fetches live data from the API on every request — not suitable for
 // build-time static generation.

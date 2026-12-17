@@ -8,14 +8,14 @@ import {
 } from "@/components/icon-buttons";
 import type { AcademicTerm, CourseOffering } from "@/lib/api";
 import { RowLink } from "./row-link";
-import { ConfirmForm } from "@/app/admin/programs/[id]/courses/[courseId]/learning-plan/confirm-form";
+import { ConfirmForm } from "@/app/programs/[id]/courses/[courseId]/learning-plan/confirm-form";
 import {
   addSyllabus,
   deleteLearningPlan,
   setLearningPlanArchived,
   saveSyllabusCopy,
   updateSyllabusInfo,
-} from "@/app/admin/actions";
+} from "@/app/actions";
 
 const SEMESTER_RANK = { FIRST: 1, SECOND: 2, SUMMER: 3 } as const;
 

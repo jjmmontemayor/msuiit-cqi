@@ -6,7 +6,7 @@ import {
   duplicateCloToVersion,
   setCloLock,
   updateCourseDetails,
-} from "@/app/admin/actions";
+} from "@/app/actions";
 import { CloTextCell } from "../../(tabs)/mappings/clo-text-cell";
 import { DeleteButton } from "@/components/icon-buttons";
 

@@ -3,7 +3,7 @@
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { API_URL } from '@/lib/api';
-import { SESSION_COOKIE, TEMP_PASSWORD_COOKIE } from '@/lib/session';
+import { SESSION_COOKIE } from '@/lib/session';
 
 export async function signIn(formData: FormData) {
   let res: Response;
@@ -50,10 +50,7 @@ export async function googleSignIn(credential: string) {
   if (res.status >= 500) redirect('/login?error=down');
   if (!res.ok) redirect('/login?error=google');
 
-  const { accessToken, temporaryPassword } = (await res.json()) as {
-    accessToken: string;
-    temporaryPassword?: string;
-  };
+  const { accessToken } = (await res.json()) as { accessToken: string };
   const jar = await cookies();
   jar.set(SESSION_COOKIE, accessToken, {
     httpOnly: true,
@@ -62,17 +59,6 @@ export async function googleSignIn(credential: string) {
     path: '/',
     maxAge: 8 * 60 * 60,
   });
-  if (temporaryPassword) {
-    // A new account: show the temporary password once on the account page.
-    jar.set(TEMP_PASSWORD_COOKIE, temporaryPassword, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      path: '/account',
-      maxAge: 10 * 60,
-    });
-    redirect('/account');
-  }
   redirect('/');
 }
 

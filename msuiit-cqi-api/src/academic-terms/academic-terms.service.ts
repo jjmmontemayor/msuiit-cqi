@@ -5,8 +5,8 @@ import { CreateAcademicTermDto } from './dto/create-academic-term.dto';
 import { UpdateAcademicTermDto } from './dto/update-academic-term.dto';
 
 const SEMESTER_LABELS: Record<Semester, string> = {
-  FIRST: '1st Sem',
-  SECOND: '2nd Sem',
+  FIRST: 'First',
+  SECOND: 'Second',
   SUMMER: 'Summer',
 };
 
