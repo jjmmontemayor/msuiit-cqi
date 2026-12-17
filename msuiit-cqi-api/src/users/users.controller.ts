@@ -26,6 +26,13 @@ export class UsersController {
     return this.usersService.names();
   }
 
+  // Who can be picked as an adviser.
+  @Get('directory')
+  @SignedIn()
+  directory() {
+    return this.usersService.directory();
+  }
+
   @Get(':id')
   findOne(@Param('id') id: string) {
     return this.usersService.findOne(id);

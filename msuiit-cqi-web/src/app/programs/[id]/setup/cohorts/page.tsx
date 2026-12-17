@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { adviserOptions, type Person } from "@/lib/advisers";
 import {
   apiFetch,
   ApiError,
@@ -47,7 +48,7 @@ export default async function CohortsPage({
   const result = await searchParams;
   const program = await getProgram(id);
 
-  const [cohorts, curriculumVersions, faculty, cohortAdvisers] =
+  const [cohorts, curriculumVersions, faculty, cohortAdvisers, directory] =
     await Promise.all([
       apiFetch<Cohort[]>(`/cohorts?programId=${program.id}`),
       apiFetch<CurriculumVersion[]>(
@@ -55,6 +56,7 @@ export default async function CohortsPage({
       ),
       apiFetch<Faculty[]>(`/faculty?programId=${program.id}`),
       apiFetch<CohortAdviser[]>("/cohort-advisers"),
+      apiFetch<Person[]>("/users/directory"),
     ]);
 
   const activeFaculty = faculty.filter((f) => f.isActive);
@@ -136,16 +138,13 @@ export default async function CohortsPage({
         <ul className="divide-y divide-neutral-200 rounded-md border border-neutral-200 dark:divide-neutral-800 dark:border-neutral-800">
           {cohorts.map((cohort) => {
             const advisers = advisersByCohort.get(cohort.id) ?? [];
-            const assignedFacultyIds = new Set(advisers.map((a) => a.facultyId));
             return (
               <BatchRow
                 key={cohort.id}
                 programId={program.id}
                 cohort={cohort}
                 advisers={advisers}
-                availableFaculty={activeFaculty.filter(
-                  (f) => !assignedFacultyIds.has(f.id),
-                )}
+                adviserChoices={adviserOptions(activeFaculty, directory, advisers)}
                 curriculumVersions={curriculumVersions}
               />
             );

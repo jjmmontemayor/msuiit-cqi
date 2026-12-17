@@ -1,4 +1,5 @@
 import { DefaultSubmit } from "@/components/default-submit";
+import { adviserOptions, type Person } from "@/lib/advisers";
 import {
   apiFetch,
   type AttainmentBenchmark,
@@ -41,6 +42,7 @@ export async function ProgramSettingsSections({
     cohortAdvisers,
     mappingLevels,
     benchmark,
+    directory,
   ] = await Promise.all([
     apiFetch<Cohort[]>(`/cohorts?programId=${program.id}`),
     apiFetch<CurriculumVersion[]>(
@@ -52,6 +54,7 @@ export async function ProgramSettingsSections({
     apiFetch<AttainmentBenchmark>(
       `/attainment-benchmark?programId=${program.id}`,
     ),
+    apiFetch<Person[]>("/users/directory"),
   ]);
 
   const advisersByCohort = new Map<string, CohortAdviser[]>();
@@ -185,19 +188,13 @@ export async function ProgramSettingsSections({
           <ul className="mt-3 divide-y divide-neutral-200 rounded-md border border-neutral-200 dark:divide-neutral-800 dark:border-neutral-800">
             {cohorts.map((cohort) => {
               const advisers = advisersByCohort.get(cohort.id) ?? [];
-              const assignedFacultyIds = new Set(
-                advisers.map((a) => a.facultyId),
-              );
-              const availableFaculty = activeFaculty.filter(
-                (f) => !assignedFacultyIds.has(f.id),
-              );
               return (
                 <BatchRow
                   key={cohort.id}
                   programId={program.id}
                   cohort={cohort}
                   advisers={advisers}
-                  availableFaculty={availableFaculty}
+                  adviserChoices={adviserOptions(activeFaculty, directory, advisers)}
                   curriculumVersions={curriculumVersions}
                 />
               );

@@ -64,6 +64,15 @@ export class UsersService {
     return [...new Set(users.map((u) => u.fullName))];
   }
 
+  // Name and email of every active account, for picking a person (advisers).
+  directory() {
+    return this.prisma.user.findMany({
+      where: { isActive: true },
+      select: { fullName: true, email: true },
+      orderBy: { fullName: 'asc' },
+    });
+  }
+
   async findOne(id: string) {
     const user = await this.prisma.user.findUnique({
       where: { id },

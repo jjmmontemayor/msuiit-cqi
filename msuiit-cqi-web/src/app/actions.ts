@@ -305,7 +305,30 @@ export async function addCohortAdviser(
   cohortId: string,
   formData: FormData,
 ) {
-  const facultyId = str(formData, 'facultyId');
+  // "faculty:<id>" is a faculty record; "user:<email>|<name>" is a registered
+  // account, which gets a faculty record in this program first.
+  const person = str(formData, 'person');
+  let facultyId = '';
+  if (person.startsWith('faculty:')) {
+    facultyId = person.slice('faculty:'.length);
+  } else if (person.startsWith('user:')) {
+    const [email, ...rest] = person.slice('user:'.length).split('|');
+    const name = rest.join('|').trim();
+    const existing = await apiFetch<{ id: string; email: string | null }[]>(
+      `/faculty?programId=${programId}`,
+    );
+    const match = existing.find(
+      (f) => f.email && f.email.toLowerCase() === email.toLowerCase(),
+    );
+    facultyId =
+      match?.id ??
+      (
+        await apiFetch<{ id: string }>('/faculty', {
+          method: 'POST',
+          body: JSON.stringify({ programId, name: name || email, email }),
+        })
+      ).id;
+  }
   if (!facultyId) return;
 
   await apiFetch('/cohort-advisers', {

@@ -8,20 +8,22 @@ import {
   removeCohortAdviser,
   updateCohort,
 } from '@/app/actions';
-import type { Cohort, CohortAdviser, CurriculumVersion, Faculty } from '@/lib/api';
+import type { Cohort, CohortAdviser, CurriculumVersion } from '@/lib/api';
+import type { SearchOption } from '@/components/search-select';
+import { AdviserPicker } from './adviser-picker';
 import { CancelButton, DeleteButton, EditButton } from '@/components/icon-buttons';
 
 export function BatchRow({
   programId,
   cohort,
   advisers,
-  availableFaculty,
+  adviserChoices,
   curriculumVersions,
 }: {
   programId: string;
   cohort: Cohort;
   advisers: CohortAdviser[];
-  availableFaculty: Faculty[];
+  adviserChoices: SearchOption[];
   curriculumVersions: CurriculumVersion[];
 }) {
   const [isEditing, setIsEditing] = useState(false);
@@ -153,29 +155,11 @@ export function BatchRow({
             </span>
           ))
         )}
-        {availableFaculty.length > 0 && (
-          <form
+        {adviserChoices.length > 0 && (
+          <AdviserPicker
+            options={adviserChoices}
             action={addCohortAdviser.bind(null, programId, cohort.id)}
-            className="flex items-center gap-1"
-          >
-            <select
-              name="facultyId"
-              defaultValue=""
-              className="rounded border border-neutral-300 px-1.5 py-0.5 text-xs dark:border-neutral-700 dark:bg-neutral-900"
-            >
-              <option value="" disabled>
-                Add adviser&hellip;
-              </option>
-              {availableFaculty.map((f) => (
-                <option key={f.id} value={f.id}>
-                  {f.name}
-                </option>
-              ))}
-            </select>
-            <button type="submit" className="text-xs underline">
-              Add
-            </button>
-          </form>
+          />
         )}
       </div>
     </li>
