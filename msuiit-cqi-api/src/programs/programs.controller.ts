@@ -33,6 +33,12 @@ export class ProgramsController {
     );
   }
 
+  // Admin only (no access rule): setup progress of every program.
+  @Get('setup-stats')
+  setupStats() {
+    return this.programsService.setupStats();
+  }
+
   @Get(':id')
   @Can(READ, 'param.id:program')
   findOne(@Param('id') id: string) {

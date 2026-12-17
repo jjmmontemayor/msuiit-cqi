@@ -46,6 +46,12 @@ export class AccessGuard implements CanActivate {
     const user = await this.authenticate(req.headers.authorization);
     req.user = user;
 
+    const refs = rule?.type === 'scoped' ? this.refsOf(rule, req) : [];
+    if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method)) {
+      // Which programs this change touches, for the dashboard's "last change".
+      await this.noteTouched(req, refs);
+    }
+
     if (user.isAdmin || rule?.type === 'signedIn') return true;
     if (!rule) throw new ForbiddenException(NO_ACCESS);
     if (rule.type === 'anyProgram') {
@@ -53,8 +59,19 @@ export class AccessGuard implements CanActivate {
       throw new ForbiddenException(NO_ACCESS);
     }
 
-    const sources = { param: req.params, query: req.query, body: req.body };
-    const refs = rule.refs.map((ref): [Kind, string | undefined] => {
+    await this.access.require(user, rule.roles, refs);
+    return true;
+  }
+
+  private refsOf(
+    rule: Extract<Rule, { type: 'scoped' }>,
+    req: { params: unknown; query: unknown; body: unknown },
+  ): [Kind, string | undefined][] {
+    const sources = { param: req.params, query: req.query, body: req.body } as Record<
+      Source,
+      Record<string, unknown> | undefined
+    >;
+    return rule.refs.map((ref): [Kind, string | undefined] => {
       const [path, kind] = ref.split(':') as [string, Kind];
       const [source, key] = path.split('.') as [Source, string];
       const value: unknown = sources[source]?.[key];
@@ -64,8 +81,22 @@ export class AccessGuard implements CanActivate {
       }
       return [kind, value ?? undefined];
     });
-    await this.access.require(user, rule.roles, refs);
-    return true;
+  }
+
+  private async noteTouched(
+    req: { touchedPrograms?: string[] },
+    refs: [Kind, string | undefined][],
+  ) {
+    try {
+      const ids = new Set<string>();
+      for (const [kind, id] of refs) {
+        if (!id) continue;
+        for (const p of await this.access.programsOf(kind, id)) ids.add(p);
+      }
+      req.touchedPrograms = [...ids];
+    } catch {
+      // Tracking must never block a change.
+    }
   }
 
   // Reads the account on each request so that disabling it or changing its

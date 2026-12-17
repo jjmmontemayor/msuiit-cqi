@@ -1,6 +1,7 @@
 import { Global, Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { APP_GUARD } from '@nestjs/core';
+import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
+import { ActivityInterceptor } from './activity.interceptor';
 import { JwtModule } from '@nestjs/jwt';
 import { AccessGuard } from './access.guard';
 import { AccessService } from './access.service';
@@ -25,6 +26,7 @@ import { AuthService } from './auth.service';
     AuthService,
     AccessService,
     { provide: APP_GUARD, useClass: AccessGuard },
+    { provide: APP_INTERCEPTOR, useClass: ActivityInterceptor },
   ],
   exports: [AccessService],
 })

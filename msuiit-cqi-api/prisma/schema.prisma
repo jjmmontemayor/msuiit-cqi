@@ -43,6 +43,18 @@ model Department {
   @@map("departments")
 }
 
+// The latest change made to a program's setup, and by whom.
+model ProgramActivity {
+  programId String   @id @map("program_id")
+  userId    String?  @map("user_id")
+  userName  String   @map("user_name")
+  at        DateTime @default(now())
+
+  program Program @relation(fields: [programId], references: [id], onDelete: Cascade)
+
+  @@map("program_activity")
+}
+
 model Program {
   id                 String   @id @default(uuid())
   code               String   @unique
@@ -59,6 +71,7 @@ model Program {
   updatedAt          DateTime @updatedAt @map("updated_at")
 
   college             College?             @relation(fields: [collegeId], references: [id], onDelete: SetNull)
+  activity            ProgramActivity?
   curriculumCourses   CurriculumCourse[]
   plos                Plo[]
   cohorts             Cohort[]

@@ -5,6 +5,8 @@ import {
   type CurriculumVersion,
   type Program,
 } from "@/lib/api";
+import { LiveProgramStats } from "./live-program-stats";
+import { getMe } from "@/lib/me";
 import { AutoSubmitInput } from "@/components/auto-submit-input";
 import { AutoSubmitSelect } from "@/components/auto-submit-select";
 import { DeleteButton } from "@/components/icon-buttons";
@@ -92,6 +94,7 @@ function Card({
 }
 
 export default async function AdminPage() {
+  const me = await getMe();
   const [programs, colleges, versions] = await Promise.all([
     apiFetch<Program[]>("/programs"),
     apiFetch<College[]>("/colleges"),
@@ -155,6 +158,8 @@ export default async function AdminPage() {
           schedule.
         </p>
       </div>
+
+      {me?.isAdmin && <LiveProgramStats />}
 
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
         {(

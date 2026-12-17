@@ -55,6 +55,15 @@ export class ProgramsService {
       await tx.attainmentBenchmark.create({
         data: { programId: program.id, percentage: 70 },
       });
+      if (creator) {
+        await tx.programActivity.create({
+          data: {
+            programId: program.id,
+            userId: creator.id,
+            userName: creator.fullName,
+          },
+        });
+      }
       return program;
     });
   }
@@ -65,6 +74,45 @@ export class ProgramsService {
       where: ids ? { id: { in: ids } } : undefined,
       orderBy: { code: 'asc' },
     });
+  }
+
+  // How far each program's setup has got, for the live dashboard.
+  async setupStats() {
+    const programs = await this.prisma.program.findMany({
+      orderBy: { code: 'asc' },
+      select: {
+        id: true,
+        code: true,
+        name: true,
+        createdAt: true,
+        activity: true,
+        _count: { select: { plos: true, curriculumCourses: true } },
+      },
+    });
+    return Promise.all(
+      programs.map(async (p) => {
+        const [withClos, mappings] = await Promise.all([
+          this.prisma.clo.findMany({
+            where: { course: { curriculumCourses: { some: { programId: p.id } } } },
+            distinct: ['courseId'],
+            select: { courseId: true },
+          }),
+          this.prisma.cloPloMapping.count({ where: { plo: { programId: p.id } } }),
+        ]);
+        return {
+          id: p.id,
+          code: p.code,
+          name: p.name,
+          createdAt: p.createdAt,
+          plos: p._count.plos,
+          courses: p._count.curriculumCourses,
+          coursesWithClos: withClos.length,
+          mappings,
+          lastEditor: p.activity?.userName ?? null,
+          lastEditedAt: p.activity?.at ?? null,
+        };
+      }),
+    );
   }
 
   async findOne(idOrCode: string) {
