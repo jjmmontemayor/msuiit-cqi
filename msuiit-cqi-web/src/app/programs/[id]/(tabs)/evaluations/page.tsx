@@ -52,11 +52,11 @@ export default async function EvaluationsPage({
         <p className="text-sm text-neutral-500">
           No PLOs set up for this program yet —{' '}
           {canEdit ? (
-            <Link href={`/programs/${program.id}/setup/details`} className="underline">
-              add some in Admin
+            <Link href={`/programs/${program.id}/setup/learning-outcomes`} className="underline">
+              add some
             </Link>
           ) : (
-            'an admin needs to add some'
+            'ask someone with edit access to add some'
           )}
           .
         </p>

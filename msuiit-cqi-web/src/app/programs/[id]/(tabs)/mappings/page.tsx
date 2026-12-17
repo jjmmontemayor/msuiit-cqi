@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { SetupLinks } from '@/app/programs/[id]/setup-links';
 import { canChairProgram, getMe } from '@/lib/me';
 import { notFound } from 'next/navigation';
 import { apiFetch, ApiError, type Clo, type CurriculumCourse, type CurriculumVersion, type CloPloMapping, type Course, type MappingLevel, type Plo, type Program } from '@/lib/api';
@@ -70,9 +71,8 @@ export default async function MappingsPage({
     return (
       <p className="text-sm text-neutral-500">
         No curriculum versions set up for this program yet — CLO-PLO mapping
-        is scoped per version. Set up the program&apos;s PLOs and add its courses first (the first
-        course added creates a version automatically), or add a version in
-        Program Settings.
+        is scoped per version, and the first course added creates one.
+        <SetupLinks programId={program.id} canEdit={canEdit} />
       </p>
     );
   }
@@ -118,15 +118,8 @@ export default async function MappingsPage({
 
       {courses.length === 0 ? (
         <p className="text-sm text-neutral-500">
-          No courses set up for this program yet —{' '}
-          {canEdit ? (
-            <Link href={`/programs/${program.id}/setup/details`} className="underline">
-              add some in Admin
-            </Link>
-          ) : (
-            'an admin needs to add some'
-          )}
-          .
+          No courses set up for this program yet.
+          <SetupLinks programId={program.id} canEdit={canEdit} needPlos={plos.length === 0} />
         </p>
       ) : (
         <div className="clo-expand-scope space-y-2">
@@ -146,6 +139,13 @@ export default async function MappingsPage({
             />
           </div>
         </div>
+      )}
+
+      {plos.length === 0 && courses.length > 0 && (
+        <p className="text-sm text-neutral-500">
+          No PLOs set up for this program yet.
+          <SetupLinks programId={program.id} canEdit={canEdit} needCourses={false} />
+        </p>
       )}
 
       {plos.length > 0 && (
