@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PACE onboarding workshop</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono&display=swap" rel="stylesheet">
+<style>
+  /* The app's own look: white page, neutral greys, near-black buttons, a coloured
+     mark per navigation section (sky views, violet manage, amber setup). */
+  :root {
+    --bg: #ffffff; --fg: #171717; --muted: #737373; --soft: #fafafa; --soft2: #f5f5f5;
+    --line: #e5e5e5; --line2: #d4d4d4; --btn: #171717; --btnfg: #ffffff; --btnhover: #404040;
+    --sky: #0ea5e9; --sky-bg: #f0f9ff; --sky-fg: #0c4a6e;
+    --violet: #8b5cf6; --violet-bg: #f5f3ff; --violet-fg: #4c1d95;
+    --amber: #f59e0b; --amber-bg: #fffbeb; --amber-fg: #78350f;
+    --I: #2563eb; --P: #f59e0b; --D: #059669;
+    --ok: #059669; --warn-bg: #fffbeb; --warn-line: #fde68a;
+  }
+  html.dark {
+    --bg: #0a0a0a; --fg: #ededed; --muted: #a3a3a3; --soft: #111111; --soft2: #171717;
+    --line: #262626; --line2: #404040; --btn: #ededed; --btnfg: #171717; --btnhover: #d4d4d4;
+    --sky-bg: #082f49; --sky-fg: #e0f2fe; --violet-bg: #2e1065; --violet-fg: #ede9fe;
+    --amber-bg: #451a03; --amber-fg: #fef3c7; --warn-bg: #1c1917; --warn-line: #78350f;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { background: var(--bg); color: var(--fg); font-family: Geist, "Segoe UI", system-ui, Arial, sans-serif; display: flex; flex-direction: column; overflow: hidden; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 18px; border-bottom: 1px solid var(--line); flex: none; }
+  .brand b { font-size: 15px; } .brand span { display: block; font-size: 11px; color: var(--muted); margin-top: 1px; }
+  .top .right { display: flex; gap: 8px; align-items: center; font-size: 12px; color: var(--muted); }
+  .iconbtn { border: 1px solid var(--line2); background: transparent; border-radius: 6px; padding: 4px 10px; cursor: pointer; font-size: 12px; }
+  .iconbtn:hover { background: var(--soft2); }
+
+  .layout { flex: 1; display: flex; min-height: 0; }
+  .side { width: 260px; flex: none; border-right: 1px solid var(--line); overflow: auto; background: var(--bg); transition: margin .15s; }
+  .side.hidden { margin-left: -260px; }
+  .sec { border-top: 1px solid var(--line); padding: 12px 8px; }
+  .sec:first-child { border-top: 0; }
+  .sec h6 { margin: 0 0 6px; padding: 0 8px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .sec h6 i { width: 6px; height: 6px; border-radius: 50%; display: inline-block; }
+  .sec a { display: block; padding: 8px 12px; font-size: 15.5px; color: #525252; text-decoration: none; border-left: 2px solid transparent; border-radius: 0 6px 6px 0; cursor: pointer; }
+  html.dark .sec a { color: #a3a3a3; }
+  .sec a:hover { background: var(--soft2); color: var(--fg); }
+  .sec a.done::after { content: " ✓"; color: var(--ok); }
+  .sec.t-sky h6 i { background: var(--sky); } .sec.t-sky a.cur { border-color: var(--sky); background: var(--sky-bg); color: var(--sky-fg); font-weight: 500; }
+  .sec.t-violet h6 i { background: var(--violet); } .sec.t-violet a.cur { border-color: var(--violet); background: var(--violet-bg); color: var(--violet-fg); font-weight: 500; }
+  .sec.t-amber h6 i { background: var(--amber); } .sec.t-amber a.cur { border-color: var(--amber); background: var(--amber-bg); color: var(--amber-fg); font-weight: 500; }
+  .sec.t-neutral h6 i { background: #a3a3a3; } .sec.t-neutral a.cur { border-color: #737373; background: var(--soft2); color: var(--fg); font-weight: 500; }
+
+  .stage { flex: 1; position: relative; min-width: 0; overflow: hidden; }
+  .slide { position: absolute; inset: 0; display: none; overflow: auto; padding: 36px clamp(24px, 5vw, 90px) 80px; }
+  .slide.active { display: flex; animation: in .2s ease; }
+  @keyframes in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  .wrap { max-width: 1240px; width: 100%; margin: auto; }
+  .tag { display: inline-flex; align-items: center; gap: 6px; font-size: clamp(13px, 1.1vw, 16px); font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  .tag i { width: 8px; height: 8px; border-radius: 50%; }
+  h1 { font-size: clamp(38px, 5.6vw, 76px); line-height: 1.05; margin: .25em 0 .3em; letter-spacing: -.02em; }
+  h2 { font-size: clamp(30px, 3.8vw, 54px); line-height: 1.12; margin: .25em 0 .45em; letter-spacing: -.01em; }
+  h3 { font-size: clamp(19px, 1.7vw, 24px); margin: 0 0 8px; }
+  p, li { font-size: clamp(18px, 1.75vw, 25px); line-height: 1.5; }
+  .lead { font-size: clamp(21px, 2.2vw, 31px); color: #525252; max-width: 62ch; } html.dark .lead { color: #a3a3a3; }
+  .muted { color: var(--muted); }
+  ul, ol { padding-left: 1.2em; margin: .4em 0; } li { margin: .3em 0; }
+  code { background: var(--soft2); border: 1px solid var(--line); border-radius: 4px; padding: 0 .35em; font-family: "Geist Mono", Consolas, monospace; font-size: .9em; }
+  .grid { display: grid; gap: 22px; align-items: start; } .g2 { grid-template-columns: 1fr 1fr; } .g21 { grid-template-columns: 1.15fr 1fr; }
+  @media (max-width: 980px) { .g2, .g21 { grid-template-columns: 1fr; } .side { position: absolute; z-index: 20; height: 100%; } }
+  .card { border: 1px solid var(--line); border-radius: 10px; padding: 18px 22px; background: var(--bg); }
+  .card.soft { background: var(--soft); }
+  .note { border: 1px solid var(--warn-line); background: var(--warn-bg); border-left: 4px solid var(--amber); border-radius: 6px; padding: 12px 16px; margin-top: 16px; font-size: clamp(16px, 1.45vw, 21px); }
+  .note.red { border-color: #fecaca; border-left-color: #dc2626; background: #fef2f2; color: #7f1d1d; } html.dark .note.red { background: #2a0a0a; color: #fecaca; border-color: #7f1d1d; }
+  .btn { background: var(--btn); color: var(--btnfg); border: 0; border-radius: 6px; padding: 9px 20px; font-size: clamp(16px, 1.4vw, 20px); font-weight: 500; cursor: pointer; }
+  .btn:hover { background: var(--btnhover); }
+  .btn.sm { padding: 5px 12px; font-size: clamp(13px, 1.1vw, 16px); } .btn.ghost { background: transparent; color: var(--fg); border: 1px solid var(--line2); } .btn.ghost:hover { background: var(--soft2); }
+  .pill { display: inline-block; border: 1px solid var(--line2); border-radius: 999px; padding: 1px 10px; font-size: 12.5px; color: #525252; background: var(--soft); } html.dark .pill { color: #a3a3a3; }
+  .path { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); background: var(--soft); border-radius: 6px; padding: 3px 12px; font-size: clamp(14px, 1.2vw, 17px); margin: 0 4px 6px 0; }
+  .path i { width: 6px; height: 6px; border-radius: 50%; }
+  .url { font-size: clamp(26px, 3.4vw, 48px); font-weight: 600; letter-spacing: -.01em; }
+  .badge { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 50%; color: #fff; font-size: 15px; font-weight: 600; }
+  .I { background: var(--I); } .P { background: var(--P); } .D { background: var(--D); }
+  .signin { display: inline-flex; align-items: center; gap: 12px; border: 1px solid var(--line2); border-radius: 8px; padding: 14px 24px; font-weight: 500; font-size: clamp(18px, 1.7vw, 24px); background: var(--bg); }
+  .signin .g { width: 20px; height: 20px; border-radius: 50%; background: conic-gradient(#ea4335 0 25%, #fbbc05 0 50%, #34a853 0 75%, #4285f4 0); }
+  .mailbox { display: inline-block; background: var(--soft2); border: 1px solid var(--line2); border-radius: 6px; padding: 2px 10px; font-family: "Geist Mono", Consolas, monospace; font-size: .95em; }
+
+  .flow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 16px 0; }
+  .node { border: 1px solid var(--line2); border-radius: 8px; padding: 14px 18px; background: var(--bg); cursor: pointer; text-align: left; min-width: 150px; }
+  .node:hover { border-color: var(--fg); }
+  .node b { display: block; font-size: clamp(17px, 1.5vw, 21px); } .node small { color: var(--muted); font-size: clamp(14px, 1.15vw, 16px); }
+  .node.hands { border-left: 3px solid var(--amber); } .node.view { border-left: 3px solid var(--sky); }
+  .node.prev { border-style: dashed; border-left: 3px dashed var(--violet); }
+  .node.on { background: var(--violet-bg); }
+  .arr { color: var(--muted); }
+
+  .steps { list-style: none; padding: 0; counter-reset: s; }
+  .steps li { counter-increment: s; border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px 14px 56px; font-size: clamp(18px, 1.7vw, 24px); position: relative; margin: 8px 0; cursor: pointer; background: var(--bg); }
+  .steps li::before { content: counter(s); position: absolute; left: 14px; top: 14px; width: 30px; height: 30px; border-radius: 50%; background: var(--soft2); border: 1px solid var(--line2); display: grid; place-items: center; font-size: 12px; font-weight: 600; }
+  .steps li.open { border-color: var(--fg); } .steps li.open::before { background: var(--btn); color: var(--btnfg); border-color: var(--btn); }
+  .steps li .more { display: none; margin-top: 8px; font-size: clamp(16px, 1.45vw, 21px); color: var(--muted); } .steps li.open .more { display: block; }
+  .hint { font-size: clamp(14px, 1.2vw, 17px); color: var(--muted); }
+
+  .mock { border: 1px solid var(--line2); border-radius: 10px; overflow: hidden; background: var(--bg); box-shadow: 0 1px 2px rgba(0,0,0,.05); }
+  .mock .bar { display: flex; gap: 6px; align-items: center; padding: 9px 14px; background: var(--soft2); border-bottom: 1px solid var(--line); font-size: clamp(13px, 1.1vw, 16px); color: var(--muted); }
+  .mock .bar i { width: 9px; height: 9px; border-radius: 50%; background: var(--line2); }
+  .mock .body { padding: 18px; }
+  .mock label { display: block; font-size: clamp(15px, 1.3vw, 18px); margin-bottom: 10px; }
+  .mock input, .mock select, .mock textarea { display: block; width: 100%; margin-top: 3px; border: 1px solid var(--line2); border-radius: 6px; padding: 7px 11px; font-size: clamp(15px, 1.35vw, 19px); background: var(--bg); }
+  .mock input:disabled { background: var(--soft2); color: var(--muted); }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  table.t { width: 100%; border-collapse: collapse; font-size: clamp(15px, 1.35vw, 19px); }
+  table.t th { text-align: left; background: var(--soft2); font-size: clamp(13px, 1.1vw, 16px); color: var(--muted); font-weight: 500; padding: 8px 12px; }
+  table.t td { border-top: 1px solid var(--line); padding: 8px 12px; vertical-align: top; }
+  table.t td.c, table.t th.c { text-align: center; }
+  .listrow { display: flex; gap: 12px; border: 1px solid var(--line); border-radius: 6px; padding: 8px 12px; margin: 8px 0; font-size: clamp(15px, 1.35vw, 19px); align-items: baseline; }
+  .listrow b { min-width: 50px; } .listrow button { margin-left: auto; border: 0; background: none; color: var(--muted); cursor: pointer; }
+  .sug { border: 1px solid var(--line2); border-radius: 6px; margin-top: 2px; background: var(--bg); box-shadow: 0 4px 10px rgba(0,0,0,.08); }
+  .sug div { padding: 7px 12px; font-size: clamp(15px, 1.3vw, 18px); cursor: pointer; } .sug div:hover { background: var(--soft2); }
+  .sel { width: 58px; height: 34px; font-size: 16px; text-align: center; font-weight: 600; border: 1px solid var(--line2); border-radius: 6px; background: var(--bg); cursor: pointer; }
+  .sel.lI { background: var(--I); color: #fff; border-color: var(--I); } .sel.lP { background: var(--P); color: #fff; border-color: var(--P); } .sel.lD { background: var(--D); color: #fff; border-color: var(--D); }
+
+  .bars { display: grid; gap: 10px; }
+  .brow { display: grid; grid-template-columns: 210px 1fr 170px; gap: 10px; align-items: center; }
+  @media (max-width: 760px) { .brow { grid-template-columns: 1fr; } }
+  .brow .l b { font-size: clamp(16px, 1.4vw, 20px); } .brow .l div { font-size: clamp(13px, 1.1vw, 16px); color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .track { height: 32px; border-radius: 5px; background: var(--soft2); }
+  .fill { display: flex; height: 100%; transition: width .25s; }
+  .seg { display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600; color: #fff; border: 0; cursor: pointer; }
+  .seg:first-child { border-radius: 5px 0 0 5px; } .seg:last-child { border-radius: 0 5px 5px 0; }
+  .seg:hover { filter: brightness(1.1); } .seg.on { outline: 2px solid var(--fg); outline-offset: 1px; }
+  .tabs { display: inline-flex; border: 1px solid var(--line2); border-radius: 6px; overflow: hidden; margin: 4px 0 12px; }
+  .tabs button { border: 0; background: transparent; padding: 6px 18px; font-size: clamp(14px, 1.2vw, 17px); font-weight: 500; cursor: pointer; color: #525252; }
+  html.dark .tabs button { color: #a3a3a3; }
+  .tabs button.on { background: var(--btn); color: var(--btnfg); }
+  .legend { display: flex; flex-wrap: wrap; gap: 18px; font-size: clamp(14px, 1.2vw, 17px); color: var(--muted); margin: 6px 0 10px; }
+  .legend span::before { content: ""; display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; background: var(--c); }
+
+  .ptabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 14px; flex-wrap: wrap; }
+  .ptabs button { border: 0; background: none; padding: 10px 16px; cursor: pointer; font-size: clamp(16px, 1.45vw, 21px); border-bottom: 2px solid transparent; color: var(--muted); }
+  .ptabs button.on { color: var(--fg); border-color: var(--violet); font-weight: 600; }
+  .pane { display: none; } .pane.on { display: block; }
+  .acc { border: 1px solid var(--line); border-radius: 8px; margin: 8px 0; }
+  .acc button { width: 100%; text-align: left; background: none; border: 0; padding: 14px 18px; cursor: pointer; font-weight: 500; display: flex; justify-content: space-between; font-size: clamp(18px, 1.7vw, 24px); }
+  .acc button::after { content: "+"; color: var(--muted); } .acc.open button::after { content: "–"; }
+  .acc div { display: none; padding: 0 18px 16px; color: #525252; font-size: clamp(16px, 1.5vw, 21px); } html.dark .acc div { color: #a3a3a3; } .acc.open div { display: block; }
+  .chk { display: flex; gap: 14px; align-items: center; border: 1px solid var(--line); border-radius: 8px; padding: 14px 18px; margin: 10px 0; cursor: pointer; font-size: clamp(18px, 1.8vw, 26px); }
+  .chk input { width: 24px; height: 24px; accent-color: var(--btn); }
+  .chk.on { background: var(--soft); color: var(--muted); text-decoration: line-through; }
+
+  .foot { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-between; align-items: center; padding: 8px 18px; border-top: 1px solid var(--line); background: var(--bg); font-size: 12.5px; color: var(--muted); z-index: 5; }
+  .progress { height: 3px; background: var(--btn); position: absolute; left: 0; top: 0; transition: width .2s; z-index: 6; }
+  .welcome { display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; }
+  .welcome .lead { margin-left: auto; margin-right: auto; }
+  .reset { float: right; }
+  @media print { body { overflow: visible; display: block; } .top, .side, .foot { display: none; } .layout, .stage { display: block; } .slide { position: relative; display: block !important; page-break-after: always; } }
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="brand"><b>MSU-IIT PACE</b><span>Program Assessment &amp; Continuous Evaluation · onboarding workshop</span></div>
+  <div class="right"><span>cqi.msuiitapps.online</span><button class="iconbtn" id="navtoggle" title="Show or hide the slide list">☰ Slides</button><button class="iconbtn" id="dark">Dark</button></div>
+</div>
+
+<div class="layout">
+  <nav class="side" id="side"></nav>
+  <main class="stage" id="stage">
+    <div class="progress" id="progress"></div>
+
+    <!-- 0 -->
+    <section class="slide" data-title="Welcome" data-group="Workshop" data-tone="neutral">
+      <div class="wrap welcome">
+        <div class="tag"><i style="background:var(--amber)"></i> Onboarding workshop</div>
+        <h1>Set up your program<br>in PACE</h1>
+        <p class="lead">PLOs → Courses → Course CLOs → CLO-PLO mapping. You build it today. The syllabus and CQI report are previews.</p>
+        <p class="url">https://cqi.msuiitapps.online/</p>
+        <p>Everyone signs in with their <span class="mailbox">@g.msuiit.edu.ph</span> Google account.</p>
+        <p class="muted">Bring your program&rsquo;s PLOs, your course list and the CLOs of a course you teach.</p>
+        <p><button class="btn" data-go="next">Start →</button> <span class="hint">Use ← → keys, the slide list on the left, or click anything that looks clickable.</span></p>
+      </div>
+    </section>
+
+    <!-- 1 -->
+    <section class="slide" data-title="Today's goals" data-group="Workshop" data-tone="neutral">
+      <div class="wrap">
+        <div class="tag">Today</div>
+        <h2>What we will build, and what we will only preview</h2>
+        <p class="muted">Click a step to jump to it.</p>
+        <div class="flow">
+          <button class="node hands" data-slide="PLOs"><b>1 · PLOs</b><small>your program&rsquo;s outcomes</small></button><span class="arr">→</span>
+          <button class="node hands" data-slide="Courses"><b>2 · Courses</b><small>year, semester, category</small></button><span class="arr">→</span>
+          <button class="node hands" data-slide="Course CLOs"><b>3 · Course CLOs</b><small>per course</small></button><span class="arr">→</span>
+          <button class="node hands" data-slide="CLO-PLO mapping"><b>4 · CLO-PLO mapping</b><small>I / P / D levels</small></button><span class="arr">→</span>
+          <button class="node prev" data-slide="Syllabus"><b>Syllabus</b><small>preview</small></button><span class="arr">→</span>
+          <button class="node prev" data-slide="CQI report"><b>CQI report</b><small>preview</small></button>
+        </div>
+        <div class="grid g2">
+          <div class="card"><h3><span class="pill" style="border-color:var(--amber)">Hands-on</span></h3>
+            <ul><li>Sign in with your g.msuiit.edu.ph account</li><li>Enter your program&rsquo;s PLOs</li><li>List your courses by year and semester</li><li>Add the CLOs of each course you teach</li><li>Map those CLOs to your PLOs</li></ul></div>
+          <div class="card"><h3><span class="pill" style="border-color:var(--violet)">Preview only</span></h3>
+            <ul><li><b>Syllabus</b>: what you will build from your CLOs, including importing an existing PDF</li><li><b>CQI report</b>: what comes after a semester of teaching</li></ul>
+            <p class="muted">Everything you enter is saved immediately. You can edit it again any time.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2 -->
+    <section class="slide" data-title="Sign in" data-group="Workshop" data-tone="neutral">
+      <div class="wrap">
+        <div class="tag">Getting in</div>
+        <h2>Sign in with your g.msuiit.edu.ph account</h2>
+        <div class="grid g21">
+          <div>
+            <ol class="steps" data-steps>
+              <li><b>Open the site</b><div class="more">Go to <b>cqi.msuiitapps.online</b>. Anyone can view programs without signing in, but you need to sign in to edit.</div></li>
+              <li><b>Click the Google button</b><div class="more">On the <b>Sign in</b> page choose your <span class="mailbox">name@g.msuiit.edu.ph</span> account. Other Google accounts are refused.</div></li>
+              <li><b>You are in</b><div class="more">Your account is created automatically the first time and you land on the home page. No registration form.</div></li>
+              <li><b>Optional: a password</b><div class="more">Open your <b>profile</b> (top right) to see a generated password, set your College and Department, and change the password any time. With it you can also sign in with email and password.</div></li>
+            </ol>
+            <p class="hint">Click a step to open it.</p>
+          </div>
+          <div>
+            <div class="card soft" style="text-align:center"><p class="muted" style="margin-top:0">Sign in</p><div class="signin"><span class="g"></span> Sign in with Google</div><p class="hint">Use your <b>@g.msuiit.edu.ph</b> account</p></div>
+            <div class="card soft" style="margin-top:12px"><h3>While we are in beta</h3>
+              <ul><li>Visitors can <b>view</b> everything</li><li>Signed-in faculty can <b>edit</b> program setup, courses and syllabi</li><li>Only an <b>admin</b> manages user accounts</li></ul></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3 -->
+    <section class="slide" data-title="The big picture" data-group="Workshop" data-tone="neutral">
+      <div class="wrap">
+        <div class="tag">Before we start</div>
+        <h2>One chain, built from the bottom up</h2>
+        <div class="grid g2">
+          <div class="mock"><div class="bar"><i></i><i></i><i></i> Click a layer</div><div class="body" id="chain"></div></div>
+          <div class="card soft"><h3>Mapping levels</h3>
+            <p><span class="badge I">I</span> <b>Introduced</b>: first exposure, guided</p>
+            <p><span class="badge P">P</span> <b>Practiced</b>: students apply it with feedback</p>
+            <p><span class="badge D">D</span> <b>Demonstrated</b>: students show mastery on their own</p>
+            <p class="muted">Each level has a weight (1, 2, 3) that the charts use later.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4 -->
+    <section class="slide" data-title="Find or add your program" data-group="Setup" data-tone="amber">
+      <div class="wrap">
+        <div class="tag"><i style="background:var(--amber)"></i> Step 0</div>
+        <h2>Find or add your program</h2>
+        <div class="grid g2">
+          <div>
+            <ol class="steps" data-steps>
+              <li><b>Search the home page</b><div class="more">Type your program&rsquo;s code or name in the search box.</div></li>
+              <li><b>Not there? + Add program</b><div class="more">Enter the <b>code</b> (e.g. BSCS) and <b>name</b>, then save.</div></li>
+              <li><b>Pick it in the sidebar</b><div class="more">Use the <b>Programs</b> menu to work inside your program.</div></li>
+            </ol>
+            <div class="note">A <b>curriculum version</b> (e.g. 2018-Rev2) is created with the first course you add. CLOs and mappings belong to it, so a later revision never overwrites this one.</div>
+          </div>
+          <div>
+            <p class="hint">The sidebar of the real app. Click an item.</p>
+            <div class="mock"><div class="bar"><i></i><i></i><i></i> BSCS</div><div class="body" id="sidemock" style="padding:0"></div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5 -->
+    <section class="slide" data-title="PLOs" data-group="Setup" data-tone="amber">
+      <div class="wrap">
+        <div class="tag"><i style="background:var(--amber)"></i> Step 1 · hands-on</div>
+        <h2>Program Learning Outcomes</h2>
+        <span class="path"><i style="background:var(--amber)"></i> BSCS setup</span><span class="path">Program Learning Outcomes</span>
+        <div class="grid g2">
+          <div>
+            <ol><li>Add each PLO with a <b>code</b> and its <b>statement</b>.</li><li><b>+ Add another outcome</b> for the next one.</li><li>Click a PLO&rsquo;s text to edit it, or the bin to remove it.</li></ol>
+            <div class="note">Start with an action verb and describe what a <b>graduate</b> can do: <i>&ldquo;Design and evaluate computing solutions that meet stated requirements.&rdquo;</i></div>
+            <p class="hint">Try the practice window. It is a sandbox: nothing here is saved to the real system.</p>
+          </div>
+          <div class="mock"><div class="bar"><i></i><i></i><i></i> Program Learning Outcomes <button class="btn ghost sm reset" data-reset>Reset practice</button></div>
+            <div class="body"><div id="ploList"></div>
+              <div class="row2" style="margin-top:10px"><label>Code<input id="ploCode" placeholder="PLO4"></label><span></span></div>
+              <label>Statement<textarea id="ploText" rows="2" placeholder="What can a graduate do?"></textarea></label>
+              <button class="btn" id="ploAdd">+ Add outcome</button> <span class="hint" id="ploMsg"></span></div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6 -->
+    <section class="slide" data-title="Courses" data-group="Setup" data-tone="amber">
+      <div class="wrap">
+        <div class="tag"><i style="background:var(--amber)"></i> Step 2 · hands-on</div>
+        <h2>Courses</h2>
+        <span class="path"><i style="background:var(--amber)"></i> BSCS setup</span><span class="path">Courses → + Add course</span>
+        <div class="grid g2">
+          <div>
+            <ol><li>Type the <b>course code</b>. If the course already exists in the system, its details fill in by themselves.</li><li>Otherwise add title, description, units, weeks.</li><li>Set <b>Year</b> (1–6), <b>Semester</b> (1, 2, Summer) and <b>Category</b>.</li><li>Click <b>Add Course</b>. The form clears.</li></ol>
+            <div class="note">Electives: pick the category <b>Elective</b>. They are numbered automatically (Elective 1, Elective 2…).</div>
+            <p class="hint">Try typing <code>CCC</code> or <code>CSC</code> in the practice form.</p>
+          </div>
+          <div class="mock"><div class="bar"><i></i><i></i><i></i> Courses <button class="btn ghost sm reset" data-reset>Reset practice</button></div>
+            <div class="body">
+              <div style="position:relative"><label>Course code<input id="cCode" autocomplete="off" placeholder="e.g. CCC102"></label><div id="cSug" class="sug" style="position:absolute;z-index:3;left:0;right:0;display:none"></div></div>
+              <label>Title<input id="cTitle"></label>
+              <div class="row3"><label>Units<input id="cUnits" type="number" min="0" max="12"></label>
+                <label>Year<select id="cYear"><option value="">—</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label>
+                <label>Semester<select id="cSem"><option value="">—</option><option>1</option><option>2</option><option>Summer</option></select></label></div>
+              <button class="btn" id="cAdd">Add Course</button> <span class="hint" id="cMsg"></span>
+              <div style="margin-top:12px;border:1px solid var(--line);border-radius:8px;overflow:hidden"><table class="t"><thead><tr><th>Code</th><th>Title</th><th class="c">Units</th><th class="c">Year</th><th class="c">Sem</th></tr></thead><tbody id="cRows"></tbody></table></div>
+            </div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7 -->
+    <section class="slide" data-title="Course CLOs" data-group="Setup" data-tone="amber">
+      <div class="wrap">
+        <div class="tag"><i style="background:var(--amber)"></i> Step 3 · hands-on</div>
+        <h2>Course Learning Outcomes</h2>
+        <span class="path"><i style="background:var(--amber)"></i> Courses</span><span class="path">open a course → Course Learning Outcomes → Add CLO</span>
+        <div class="grid g2">
+          <div>
+            <ol><li>Open the course from the table.</li><li>Under <b>Course Learning Outcomes</b> click <b>Add CLO</b>.</li><li>Enter a code (<code>CLO1</code>) and the statement.</li><li>3 to 5 CLOs per course works well.</li></ol>
+            <div class="note">Begin with a measurable verb (<i>Explain, Analyze, Design, Evaluate</i>): something you can assess with an exam, a project or a rubric.</div>
+            <p class="hint">Chairs and admins can <b>lock</b> CLOs so they are not changed by accident. The back arrow returns you to the page you came from.</p>
+          </div>
+          <div class="mock"><div class="bar"><i></i><i></i><i></i> Course page <button class="btn ghost sm reset" data-reset>Reset practice</button></div>
+            <div class="body"><label>Course<select id="kCourse"></select></label><div id="kList"></div>
+              <div class="row2"><label>Code<input id="kCode" placeholder="CLO3"></label><span></span></div>
+              <label>Statement<textarea id="kText" rows="2" placeholder="Students will be able to…"></textarea></label>
+              <button class="btn" id="kAdd">Add CLO</button> <span class="hint" id="kMsg"></span></div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 8 -->
+    <section class="slide" data-title="CLO-PLO mapping" data-group="Setup" data-tone="amber">
+      <div class="wrap">
+        <div class="tag"><i style="background:var(--sky)"></i> Step 4 · hands-on</div>
+        <h2>Map each CLO to the PLOs it supports</h2>
+        <span class="path"><i style="background:var(--sky)"></i> BSCS views</span><span class="path">CLO-PLO Mapping</span>
+        <div class="grid g21">
+          <div>
+            <ol><li>Each CLO is a row, each PLO a column.</li><li>In a cell where the CLO supports the PLO, pick <span class="badge I">I</span> <span class="badge P">P</span> or <span class="badge D">D</span>.</li><li>Leave <b>—</b> when it does not contribute.</li><li>On the real page, a course with nothing mapped yet shows its dropdowns straight away. Later, use the <b>pencil</b>.</li></ol>
+            <p class="hint">Click a cell to cycle — → I → P → D. The CLOs and PLOs from the earlier practice windows appear here.</p>
+          </div>
+          <div class="mock"><div class="bar"><i></i><i></i><i></i> CLO-PLO Mapping <button class="btn ghost sm reset" data-reset>Reset practice</button></div>
+            <div style="overflow:auto" id="mapBox"></div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 9 -->
+    <section class="slide" data-title="Check your design" data-group="Views" data-tone="sky">
+      <div class="wrap">
+        <div class="tag"><i style="background:var(--sky)"></i> Check your design</div>
+        <h2>Summary — what does your mapping say?</h2>
+        <p class="muted">Driven by the practice mapping from the previous slide. Change a cell there and come back.</p>
+        <div class="tabs" id="vtabs"><button class="on" data-v="chart">Chart</button><button data-v="years">By year</button><button data-v="table">Table</button></div>
+        <div class="legend"><span style="--c:var(--I)">I Introduced</span><span style="--c:var(--P)">P Practiced</span><span style="--c:var(--D)">D Demonstrated</span></div>
+        <div id="vbox"></div>
+        <div id="vdetail"></div>
+        <div class="grid g2" style="margin-top:16px">
+          <div class="card soft"><h3>What to look for</h3><ul><li>A PLO with <b>no bar</b>: no course supports it yet</li><li>A PLO with <b>only I</b>: it never goes deeper</li><li>A PLO that does not reach <b>D</b> by the last year</li></ul></div>
+          <div class="card soft"><h3>Then act on it</h3><ul><li>Add a CLO or a course</li><li>Change a level</li><li>Click a coloured segment to see which courses are behind it</li></ul></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 10 -->
+    <section class="slide" data-title="Syllabus" data-group="Preview" data-tone="violet">
+      <div class="wrap">
+        <div class="tag"><i style="background:var(--violet)"></i> Preview · facilitator demo</div>
+        <h2>Next: the syllabus</h2>
+        <p class="muted">Not for hands-on today. Click through the tabs to see what it holds.</p>
+        <div class="ptabs" data-tabs>
+          <button class="on" data-p="a">Add a syllabus</button><button data-p="b">Import a PDF</button><button data-p="c">Assessment blueprint</button><button data-p="d">Learning plan</button><button data-p="e">Export</button>
+        </div>
+        <div class="pane on" data-pane="a"><div class="grid g2"><div><p><span class="path">Courses</span><span class="path">your course → Syllabi → + Add syllabus</span></p><ul><li>Choose the <b>academic term</b></li><li>Add <b>section</b> and <b>instructor</b> (type to pick a registered user)</li><li>Or <b>Copy</b> an earlier syllabus of the same course</li></ul></div><div class="card soft"><p class="muted">Each syllabus has its own learning plan, assessments and details, one per term and instructor.</p></div></div></div>
+        <div class="pane" data-pane="b"><div class="grid g2"><div><ul><li>In the same form, choose <b>Syllabus PDF (optional)</b></li><li>The system reads CLOs, blueprint, learning plan, grading, references and signatories</li><li>A blue message at the top lists what it found</li></ul></div><div class="note red"><b>Always review an imported syllabus.</b> Tables in PDFs can be read wrongly. Scanned (image-only) PDFs cannot be read.</div></div></div>
+        <div class="pane" data-pane="c"><div class="grid g2"><div><ul><li>Per CLO: weight, taxonomy, rubric or evidence reference</li><li>Assessment tasks per CLO. A CLO&rsquo;s task weights total 100%</li><li>An assessment that targets two CLOs appears under both</li></ul></div><div class="card soft"><p class="muted">Amber and red warnings tell you when weights or weeks go over.</p></div></div></div>
+        <div class="pane" data-pane="d"><div class="grid g2"><div><ul><li>Add weekly entries by <b>number of weeks</b></li><li>Pick the CLOs each week targets; add lesson outcomes, activities, resources, assessments</li><li>Drag to reorder: weeks renumber automatically</li></ul></div><div class="card soft"><p class="muted">The weeks are checked against the number of weeks of the course.</p></div></div></div>
+        <div class="pane" data-pane="e"><div class="grid g2"><div><ul><li>Download the syllabus as a document</li><li>Download the grading sheet, which keeps the overall score plus a column per CLO</li></ul></div><div class="card soft"><p class="muted">Archive old syllabi instead of deleting them.</p></div></div></div>
+      </div>
+    </section>
+
+    <!-- 11 -->
+    <section class="slide" data-title="CQI report" data-group="Preview" data-tone="violet">
+      <div class="wrap">
+        <div class="tag"><i style="background:var(--violet)"></i> Preview · after a semester of teaching</div>
+        <h2>CQI — continuous quality improvement</h2>
+        <p class="muted">Click each stage.</p>
+        <div class="flow" id="cqiflow">
+          <button class="node prev on" data-c="0"><b>Teach</b><small>follow the syllabus</small></button><span class="arr">→</span>
+          <button class="node prev" data-c="1"><b>Upload scores</b><small>per CLO</small></button><span class="arr">→</span>
+          <button class="node prev" data-c="2"><b>CQI report</b><small>achievement vs target</small></button><span class="arr">→</span>
+          <button class="node prev" data-c="3"><b>Reflect &amp; act</b><small>feeds the next cycle</small></button>
+        </div>
+        <div class="card soft" id="cqiinfo" style="min-height:110px"></div>
+        <div class="note"><b>Cycles are tracked automatically.</b> The first CQI report saved for a course is the first cycle, the second is the second, then continuous.</div>
+      </div>
+    </section>
+
+    <!-- 12 -->
+    <section class="slide" data-title="Your checklist" data-group="Wrap-up" data-tone="neutral">
+      <div class="wrap">
+        <div class="tag">Before you leave</div>
+        <h2>Your checklist <button class="btn ghost sm reset" id="chkReset">Clear</button></h2>
+        <p class="muted">Tick as you go. It is remembered in this browser.</p>
+        <div id="chk"></div>
+      </div>
+    </section>
+
+    <!-- 13 -->
+    <section class="slide" data-title="Quick answers" data-group="Wrap-up" data-tone="neutral">
+      <div class="wrap">
+        <div class="tag">If something looks off</div>
+        <h2>Quick answers</h2>
+        <div id="faq"></div>
+      </div>
+    </section>
+
+    <!-- 14 -->
+    <section class="slide" data-title="Thank you" data-group="Wrap-up" data-tone="neutral">
+      <div class="wrap welcome">
+        <div class="tag">Hands-on time</div>
+        <h1>Questions? Let&rsquo;s build.</h1>
+        <p class="lead">Work on your own program. Raise your hand when you get stuck.</p>
+        <p class="url">https://cqi.msuiitapps.online/</p>
+        <p>Sign in with your <span class="mailbox">@g.msuiit.edu.ph</span> account.</p>
+      </div>
+    </section>
+
+    <div class="foot"><span id="count"></span><span>← → move · F fullscreen · S slide list · D dark mode</span><span><button class="btn ghost sm" data-go="prev">← Back</button> <button class="btn sm" data-go="next">Next →</button></span></div>
+  </main>
+</div>
+
+<script>
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const slides = $$('.slide');
+let cur = 0;
+
+/* sandbox state: the practice windows share it */
+const SEED = () => ({
+  plos: [
+    { code: 'PLO1', text: 'Apply knowledge of computing and mathematics to solve problems.' },
+    { code: 'PLO2', text: 'Design and evaluate computing solutions that meet stated requirements.' },
+    { code: 'PLO3', text: 'Communicate effectively with a range of audiences.' },
+  ],
+  courses: [
+    { code: 'CCC101', title: 'Computer Programming 1', units: 3, year: 1, sem: '1' },
+    { code: 'CSC110', title: 'Data Structures and Algorithms', units: 3, year: 2, sem: '1' },
+  ],
+  clos: {
+    CCC101: [{ code: 'CLO1', text: 'Explain fundamental programming concepts.' }, { code: 'CLO2', text: 'Design and debug simple programs.' }],
+    CSC110: [{ code: 'CLO1', text: 'Analyze the efficiency of algorithms.' }, { code: 'CLO2', text: 'Implement common data structures.' }],
+  },
+  map: {},
+});
+const CATALOG = [
+  { code: 'CCC101', title: 'Computer Programming 1', units: 3 }, { code: 'CCC102', title: 'Computer Programming 2', units: 3 },
+  { code: 'CCC111', title: 'Introduction to Computing', units: 3 }, { code: 'CSC110', title: 'Data Structures and Algorithms', units: 3 },
+  { code: 'CSC120', title: 'Software Engineering', units: 3 }, { code: 'CSC130', title: 'Operating Systems', units: 3 },
+  { code: 'CSC199', title: 'Capstone Project', units: 3 },
+];
+let S = SEED();
+const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const flash = (el, msg) => { el.textContent = msg; clearTimeout(el._t); el._t = setTimeout(() => (el.textContent = ''), 2500); };
+
+/* slide list, styled like the app's navigation */
+function buildSide() {
+  const groups = [];
+  slides.forEach((s, i) => {
+    let g = groups.find((x) => x.name === s.dataset.group);
+    if (!g) groups.push((g = { name: s.dataset.group, tone: s.dataset.tone, items: [] }));
+    g.items.push({ i, title: s.dataset.title });
+  });
+  const label = { Setup: 'Program setup', Views: 'Program views', Preview: 'Preview', Workshop: 'Workshop', 'Wrap-up': 'Wrap-up' };
+  $('#side').innerHTML = groups.map((g) => `<div class="sec t-${g.tone}"><h6><i></i>${label[g.name] || g.name}</h6>${g.items.map((it) => `<a data-i="${it.i}">${esc(it.title)}</a>`).join('')}</div>`).join('');
+  $('#side').addEventListener('click', (e) => { const a = e.target.closest('a'); if (a) show(+a.dataset.i); });
+}
+const visited = new Set();
+function show(n) {
+  cur = Math.max(0, Math.min(slides.length - 1, n));
+  slides.forEach((s, i) => s.classList.toggle('active', i === cur));
+  visited.add(cur);
+  $$('#side a').forEach((a) => { a.classList.toggle('cur', +a.dataset.i === cur); a.classList.toggle('done', visited.has(+a.dataset.i) && +a.dataset.i !== cur); });
+  $('#count').textContent = `${cur + 1} / ${slides.length}`;
+  $('#progress').style.width = ((cur + 1) / slides.length * 100) + '%';
+  history.replaceState(null, '', '#' + (cur + 1));
+  slides[cur].scrollTop = 0;
+  renderAll();
+}
+
+/* renderers */
+function renderPlos() {
+  $('#ploList').innerHTML = S.plos.map((p, i) => `<div class="listrow"><b>${esc(p.code)}</b><span>${esc(p.text)}</span><button data-del-plo="${i}" title="Remove">✕</button></div>`).join('') || '<p class="muted">No PLOs yet.</p>';
+  $('#ploCode').placeholder = 'PLO' + (S.plos.length + 1);
+}
+function renderCourses() {
+  $('#cRows').innerHTML = S.courses.map((c) => `<tr><td><b>${esc(c.code)}</b></td><td>${esc(c.title)}</td><td class="c">${c.units}</td><td class="c">${c.year || '—'}</td><td class="c">${esc(c.sem || '—')}</td></tr>`).join('');
+}
+function renderClos() {
+  const sel = $('#kCourse'); const keep = sel.value;
+  sel.innerHTML = S.courses.map((c) => `<option value="${esc(c.code)}">${esc(c.code)} — ${esc(c.title)}</option>`).join('');
+  if (keep && S.courses.some((c) => c.code === keep)) sel.value = keep;
+  const list = S.clos[sel.value] || [];
+  $('#kList').innerHTML = list.map((k, i) => `<div class="listrow"><b>${esc(k.code)}</b><span>${esc(k.text)}</span><button data-del-clo="${i}" title="Remove">✕</button></div>`).join('') || '<p class="muted">No CLOs yet for this course.</p>';
+  $('#kCode').placeholder = 'CLO' + (list.length + 1);
+}
+function renderMap() {
+  const cols = S.plos;
+  let h = `<table class="t"><thead><tr><th>Course</th><th>CLO</th>${cols.map((p) => `<th class="c" title="${esc(p.text)}">${esc(p.code)}</th>`).join('')}</tr></thead><tbody>`;
+  for (const c of S.courses) {
+    const ks = S.clos[c.code] || [];
+    if (!ks.length) { h += `<tr><td><b>${esc(c.code)}</b><div class="muted" style="font-size:14px">${esc(c.title)}</div></td><td colspan="${cols.length + 1}" class="muted"><i>No CLOs yet — open the course to add them.</i></td></tr>`; continue; }
+    ks.forEach((k, i) => {
+      h += `<tr>${i === 0 ? `<td rowspan="${ks.length}"><b>${esc(c.code)}</b><div class="muted" style="font-size:14px">${esc(c.title)}</div></td>` : ''}<td><b>${esc(k.code)}</b><div class="muted" style="font-size:14px">${esc(k.text)}</div></td>`;
+      cols.forEach((p) => { const v = S.map[`${c.code}|${k.code}|${p.code}`] || ''; h += `<td class="c"><button class="sel ${v ? 'l' + v : ''}" data-cell="${esc(c.code)}|${esc(k.code)}|${esc(p.code)}">${v || '—'}</button></td>`; });
+      h += '</tr>';
+    });
+  }
+  $('#mapBox').innerHTML = h + '</tbody></table>';
+}
+const LV = ['I', 'P', 'D'];
+function counts() {
+  return S.plos.map((p) => {
+    const by = { I: 0, P: 0, D: 0 }; const courses = {};
+    for (const [key, v] of Object.entries(S.map)) { const [cc, , pc] = key.split('|'); if (pc === p.code && v && S.courses.some((c) => c.code === cc)) { by[v]++; (courses[cc] ??= { I: 0, P: 0, D: 0 })[v]++; } }
+    return { p, by, total: by.I + by.P + by.D, courses };
+  });
+}
+let vview = 'chart', pick = null;
+function renderView() {
+  const data = counts(); const max = Math.max(1, ...data.map((d) => d.total));
+  const col = { I: 'var(--I)', P: 'var(--P)', D: 'var(--D)' };
+  let h = '';
+  if (vview === 'chart') {
+    h = '<div class="bars">' + data.map((d) => {
+      const note = d.total === 0 ? 'Not supported by any course yet' : (d.by.P + d.by.D === 0 ? `${d.total} CLO${d.total > 1 ? 's' : ''}, lowest level only` : `${d.total} CLO${d.total > 1 ? 's' : ''}`);
+      return `<div class="brow"><div class="l"><b>${esc(d.p.code)}</b><div>${esc(d.p.text)}</div></div><div class="track"><div class="fill" style="width:${d.total / max * 100}%">${LV.map((l) => d.by[l] ? `<button class="seg ${pick && pick.p === d.p.code && pick.l === l ? 'on' : ''}" data-seg="${esc(d.p.code)}|${l}" style="width:${d.by[l] / d.total * 100}%;background:${col[l]}" title="Click to see the courses">${d.by[l]}</button>` : '').join('')}</div></div><div class="hint">${note}</div></div>`;
+    }).join('') + '</div>';
+  } else if (vview === 'table') {
+    h = `<table class="t"><thead><tr><th>PLO</th><th class="c">I</th><th class="c">P</th><th class="c">D</th><th class="c">Total</th></tr></thead><tbody>${data.map((d) => `<tr><td><b>${esc(d.p.code)}</b></td><td class="c">${d.by.I}</td><td class="c">${d.by.P}</td><td class="c">${d.by.D}</td><td class="c"><b>${d.total}</b></td></tr>`).join('')}</tbody></table>`;
+  } else {
+    const years = [...new Set(S.courses.map((c) => c.year).filter(Boolean))].sort();
+    h = `<table class="t"><thead><tr><th>PLO</th>${years.map((y) => `<th class="c">Year ${y}</th>`).join('')}<th>Progress</th></tr></thead><tbody>` + data.map((d) => {
+      const cells = years.map((y) => { const inY = { I: 0, P: 0, D: 0 }; for (const [cc, by] of Object.entries(d.courses)) { const c = S.courses.find((x) => x.code === cc); if (c && c.year === y) LV.forEach((l) => (inY[l] += by[l])); } return inY; });
+      const first = years.find((y, i) => LV.some((l) => cells[i][l]));
+      const last = cells[cells.length - 1];
+      const note = !d.total ? 'Not supported by any course' : !first ? 'No year set' : `Starts in Year ${first}${last && LV.some((l) => last[l]) ? '' : `; nothing in Year ${years[years.length - 1]}`}`;
+      return `<tr><td><b>${esc(d.p.code)}</b></td>${cells.map((c) => `<td class="c">${LV.filter((l) => c[l]).map((l) => `<span class="badge ${l}" style="margin:0 2px">${l}</span>`).join('') || '<span class="muted">—</span>'}</td>`).join('')}<td class="hint">${note}</td></tr>`;
+    }).join('') + '</tbody></table>';
+  }
+  $('#vbox').innerHTML = h;
+  let det = '';
+  if (pick && vview === 'chart') {
+    const d = data.find((x) => x.p.code === pick.p);
+    const rows = Object.entries(d?.courses || {}).filter(([, by]) => by[pick.l]).map(([cc, by]) => { const c = S.courses.find((x) => x.code === cc); return `<tr><td><b>${esc(cc)}</b></td><td>${esc(c.title)}</td><td class="c">${c.year || '—'}</td><td class="c">${esc(c.sem || '—')}</td><td class="c">${by[pick.l]}</td></tr>`; }).join('');
+    det = `<div class="card soft" style="margin-top:12px"><b>${esc(pick.p)} at ${pick.l}</b> <button class="btn ghost sm reset" data-close>Close</button><table class="t" style="margin-top:6px"><thead><tr><th>Course</th><th>Title</th><th class="c">Year</th><th class="c">Sem</th><th class="c">CLOs</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  }
+  $('#vdetail').innerHTML = det;
+}
+function renderChain() {
+  const L = [
+    ['PLO', 'What a graduate of the program can do.', 'var(--amber)'],
+    ['Mapping', 'How strongly each CLO supports each PLO (I, P or D).', 'var(--sky)'],
+    ['CLO', 'What students can do after one course.', 'var(--amber)'],
+    ['Syllabus', 'How the course gets students there (preview).', 'var(--violet)'],
+  ];
+  $('#chain').innerHTML = L.map((l, i) => `<div data-chain="${i}" style="border:1px solid var(--line);border-left:3px solid ${l[2]};border-radius:8px;padding:14px 18px;margin:10px 0;cursor:pointer;font-size:clamp(18px,1.7vw,24px)"><b>${l[0]}</b><div class="more muted" style="display:${i === 0 ? 'block' : 'none'};font-size:clamp(16px,1.5vw,21px)">${l[1]}</div></div>${i < L.length - 1 ? '<div class="muted" style="text-align:center">↑ built from</div>' : ''}`).join('');
+}
+const SIDE_INFO = { 'Dashboard': 'Overview of the program and its progress.', 'Program Learning Outcomes': 'Step 1: add your PLOs here.', 'Courses': 'Step 2: add courses. Step 3: open a course for its CLOs and syllabi.', 'Student Batches': 'Cohorts and advisers (not today).', 'CLO-PLO Mapping': 'Step 4: map CLOs to PLOs. The summary charts are below the table.', 'CQI Report': 'Preview: the report after a semester.' };
+function renderSideMock() {
+  const sec = (t, c, items) => `<div style="border-top:1px solid var(--line);padding:10px 8px"><div style="font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600;padding:0 8px 8px;display:flex;gap:8px;align-items:center"><i style="width:6px;height:6px;border-radius:50%;background:${c};display:inline-block"></i>${t}</div>${items.map((x) => `<a data-sm="${x}" style="display:block;padding:7px 12px;font-size:clamp(15px,1.3vw,18px);cursor:pointer;border-left:2px solid transparent">${x}</a>`).join('')}</div>`;
+  $('#sidemock').innerHTML = sec('BSCS views', 'var(--sky)', ['CLO-PLO Mapping', 'CQI Report']) + sec('Manage', 'var(--violet)', ['Dashboard']) + sec('BSCS setup', 'var(--amber)', ['Program Learning Outcomes', 'Courses', 'Student Batches']) + `<div id="smInfo" style="border-top:1px solid var(--line);padding:12px 16px;font-size:clamp(14px,1.2vw,17px);color:var(--muted);min-height:54px">Click an item.</div>`;
+}
+const CQI = [
+  ['Teach the course', 'Run the course as planned in the syllabus: lectures, activities and the assessments of the blueprint.'],
+  ['Upload scores', 'On the course page, download the score template, fill in the student scores per CLO and upload it (or use the grading sheet). Each CLO gets a benchmark score and a target percentage of students.'],
+  ['CQI report', 'The report shows, per CLO, how many students reached the benchmark and whether the target was met. It also holds student survey results and can be downloaded as a PDF.'],
+  ['Reflect & act', 'Write one reflection (guide questions help) and list the improvement actions. They carry over as the starting point of the next cycle.'],
+];
+function renderCqi(i = 0) { $$('#cqiflow .node').forEach((n) => n.classList.toggle('on', +n.dataset.c === i)); $('#cqiinfo').innerHTML = `<h3>${CQI[i][0]}</h3><p>${CQI[i][1]}</p>`; }
+const CHK = ['I signed in with my g.msuiit.edu.ph account', 'My program exists and I can open it', 'My program’s PLOs are entered', 'My courses are listed with year, semester and category', 'The courses I teach have their CLOs', 'Those CLOs are mapped to PLOs with I / P / D', 'I checked the summary charts and noted any gaps'];
+function renderChk() {
+  const saved = JSON.parse(localStorage.getItem('pace-chk') || '[]');
+  $('#chk').innerHTML = CHK.map((t, i) => `<label class="chk ${saved.includes(i) ? 'on' : ''}"><input type="checkbox" data-chk="${i}" ${saved.includes(i) ? 'checked' : ''}> ${esc(t)}</label>`).join('');
+}
+const FAQ = [
+  ['I cannot sign in', 'Use your @g.msuiit.edu.ph Google account. Other Google accounts are not accepted. Tell the facilitator if your university account is refused.'],
+  ['I cannot see edit buttons', 'You are probably signed out. Sign in with your g.msuiit.edu.ph account.'],
+  ['The “Saved” notice did not appear', 'Reload the page and check the value. Tell the facilitator if it was lost.'],
+  ['My course is not in the CLO-PLO table', 'Add it on the Courses page first. It then shows even without CLOs.'],
+  ['There is no mapping dropdown', 'Add the PLOs and the course’s CLOs first, then click the pencil on the course.'],
+  ['I cannot delete a course', 'It has a syllabus or locked CLOs. Delete those first, or just unlink it from this program.'],
+  ['Wrong year or semester', 'Edit them directly in the Courses table row.'],
+];
+function renderFaq() { $('#faq').innerHTML = FAQ.map((f) => `<div class="acc"><button>${esc(f[0])}</button><div>${esc(f[1])}</div></div>`).join(''); }
+function renderAll() { renderPlos(); renderCourses(); renderClos(); renderMap(); renderView(); }
+
+/* events */
+document.addEventListener('click', (e) => {
+  const t = e.target;
+  const go = t.closest('[data-go]'); if (go) return show(cur + (go.dataset.go === 'next' ? 1 : -1));
+  const sl = t.closest('[data-slide]'); if (sl) { const i = slides.findIndex((s) => s.dataset.title === sl.dataset.slide); if (i >= 0) show(i); return; }
+  const st = t.closest('.steps li'); if (st) { st.classList.toggle('open'); return; }
+  if (t.closest('[data-reset]')) { S = SEED(); pick = null; renderAll(); return; }
+  const dp = t.closest('[data-del-plo]'); if (dp) { const p = S.plos.splice(+dp.dataset.delPlo, 1)[0]; for (const k of Object.keys(S.map)) if (k.endsWith('|' + p.code)) delete S.map[k]; renderAll(); return; }
+  const dc = t.closest('[data-del-clo]'); if (dc) { const c = $('#kCourse').value; const k = S.clos[c].splice(+dc.dataset.delClo, 1)[0]; for (const key of Object.keys(S.map)) if (key.startsWith(`${c}|${k.code}|`)) delete S.map[key]; renderAll(); return; }
+  const cell = t.closest('[data-cell]'); if (cell) { const k = cell.dataset.cell; const v = S.map[k] || ''; const n = { '': 'I', I: 'P', P: 'D', D: '' }[v]; if (n) S.map[k] = n; else delete S.map[k]; renderMap(); renderView(); return; }
+  const seg = t.closest('[data-seg]'); if (seg) { const [p, l] = seg.dataset.seg.split('|'); pick = pick && pick.p === p && pick.l === l ? null : { p, l }; renderView(); return; }
+  if (t.closest('[data-close]')) { pick = null; renderView(); return; }
+  const vt = t.closest('#vtabs button'); if (vt) { vview = vt.dataset.v; pick = null; $$('#vtabs button').forEach((b) => b.classList.toggle('on', b === vt)); renderView(); return; }
+  const pt = t.closest('[data-tabs] button'); if (pt) { const box = pt.closest('.slide'); $$('[data-tabs] button', box).forEach((b) => b.classList.toggle('on', b === pt)); $$('.pane', box).forEach((p) => p.classList.toggle('on', p.dataset.pane === pt.dataset.p)); return; }
+  const cq = t.closest('#cqiflow .node'); if (cq) return renderCqi(+cq.dataset.c);
+  const ch = t.closest('[data-chain]'); if (ch) { $$('#chain .more').forEach((m) => (m.style.display = 'none')); $('.more', ch).style.display = 'block'; return; }
+  const sm = t.closest('[data-sm]'); if (sm) { $$('[data-sm]').forEach((a) => { a.style.background = ''; a.style.fontWeight = ''; }); sm.style.background = 'var(--soft2)'; sm.style.fontWeight = '500'; $('#smInfo').textContent = SIDE_INFO[sm.dataset.sm]; return; }
+  const ac = t.closest('.acc button'); if (ac) { ac.parentElement.classList.toggle('open'); return; }
+  const sg = t.closest('#cSug div'); if (sg) { fillCourse(CATALOG.find((c) => c.code === sg.dataset.code)); $('#cSug').style.display = 'none'; return; }
+  if (!t.closest('#cCode') && !t.closest('#cSug')) $('#cSug').style.display = 'none';
+});
+document.addEventListener('change', (e) => {
+  if (e.target.matches('[data-chk]')) { const s = new Set(JSON.parse(localStorage.getItem('pace-chk') || '[]')); e.target.checked ? s.add(+e.target.dataset.chk) : s.delete(+e.target.dataset.chk); localStorage.setItem('pace-chk', JSON.stringify([...s])); renderChk(); }
+  if (e.target.id === 'kCourse') renderClos();
+});
+$('#chkReset').onclick = () => { localStorage.removeItem('pace-chk'); renderChk(); };
+
+$('#ploAdd').onclick = () => {
+  const text = $('#ploText').value.trim(); if (!text) return flash($('#ploMsg'), 'Write the statement first.');
+  const code = ($('#ploCode').value.trim() || 'PLO' + (S.plos.length + 1)).toUpperCase();
+  if (S.plos.some((p) => p.code === code)) return flash($('#ploMsg'), code + ' already exists.');
+  S.plos.push({ code, text }); $('#ploCode').value = ''; $('#ploText').value = ''; renderAll(); flash($('#ploMsg'), 'Added');
+};
+function fillCourse(c) { $('#cCode').value = c.code; $('#cTitle').value = c.title; $('#cUnits').value = c.units; $('#cTitle').disabled = $('#cUnits').disabled = true; $('#cMsg').textContent = 'Found in the system: details filled in and locked.'; }
+$('#cCode').addEventListener('input', () => {
+  const v = $('#cCode').value.trim().toUpperCase(); $('#cTitle').disabled = $('#cUnits').disabled = false; $('#cMsg').textContent = '';
+  const m = v ? CATALOG.filter((c) => c.code.startsWith(v) && !S.courses.some((x) => x.code === c.code)) : [];
+  const exact = CATALOG.find((c) => c.code === v);
+  if (exact && !S.courses.some((x) => x.code === v)) { fillCourse(exact); $('#cSug').style.display = 'none'; return; }
+  if (exact) $('#cMsg').textContent = v + ' is already in this program.';
+  $('#cSug').innerHTML = m.map((c) => `<div data-code="${c.code}"><b>${c.code}</b> ${esc(c.title)}</div>`).join(''); $('#cSug').style.display = m.length ? 'block' : 'none';
+});
+$('#cAdd').onclick = () => {
+  const code = $('#cCode').value.trim().toUpperCase(), title = $('#cTitle').value.trim();
+  if (!code || !title) return flash($('#cMsg'), 'Code and title are needed.');
+  if (S.courses.some((c) => c.code === code)) return flash($('#cMsg'), code + ' is already in this program.');
+  S.courses.push({ code, title, units: +$('#cUnits').value || 3, year: +$('#cYear').value || 0, sem: $('#cSem').value });
+  S.clos[code] ??= [];
+  ['cCode', 'cTitle', 'cUnits', 'cYear', 'cSem'].forEach((id) => ($('#' + id).value = '')); $('#cTitle').disabled = $('#cUnits').disabled = false;
+  renderAll(); flash($('#cMsg'), 'Added');
+};
+$('#kAdd').onclick = () => {
+  const c = $('#kCourse').value; if (!c) return flash($('#kMsg'), 'Add a course first.');
+  const text = $('#kText').value.trim(); if (!text) return flash($('#kMsg'), 'Write the statement first.');
+  const list = (S.clos[c] ??= []); const code = ($('#kCode').value.trim() || 'CLO' + (list.length + 1)).toUpperCase();
+  if (list.some((k) => k.code === code)) return flash($('#kMsg'), code + ' already exists.');
+  list.push({ code, text }); $('#kCode').value = ''; $('#kText').value = ''; renderAll(); flash($('#kMsg'), 'Added');
+};
+
+/* chrome */
+addEventListener('keydown', (e) => {
+  if (e.target.matches('input, textarea, select')) return;
+  if (['ArrowRight', 'PageDown'].includes(e.key)) show(cur + 1);
+  else if (['ArrowLeft', 'PageUp'].includes(e.key)) show(cur - 1);
+  else if (e.key === 'Home') show(0); else if (e.key === 'End') show(slides.length - 1);
+  else if (e.key.toLowerCase() === 'f') document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  else if (e.key.toLowerCase() === 's') $('#side').classList.toggle('hidden');
+  else if (e.key.toLowerCase() === 'd') toggleDark();
+});
+function toggleDark() { document.documentElement.classList.toggle('dark'); $('#dark').textContent = document.documentElement.classList.contains('dark') ? 'Light' : 'Dark'; }
+$('#dark').onclick = toggleDark; $('#navtoggle').onclick = () => $('#side').classList.toggle('hidden');
+if (matchMedia('(prefers-color-scheme: dark)').matches) toggleDark();
+
+buildSide(); renderChain(); renderSideMock(); renderCqi(0); renderChk(); renderFaq();
+show(Math.max(0, Math.min(slides.length - 1, (parseInt(location.hash.slice(1), 10) || 1) - 1)));
+</script>
+</body>
+</html>

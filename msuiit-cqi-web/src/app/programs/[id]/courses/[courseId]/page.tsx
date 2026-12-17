@@ -160,7 +160,8 @@ export default async function CourseDetailsPage({
   const tasks: AssessmentTask[] = blueprint?.tasks ?? [];
   const editingSyllabus = canEdit && edit === "1";
 
-  const editingCourse = canChair && editCourse === "1";
+  // Open for editing by default; the check mark switches to the read-only view.
+  const editingCourse = canChair && editCourse !== "0";
   // The page as it is now (open syllabus, edit/copy mode, version), minus the
   // course-edit switch, so editing the course doesn't close the syllabus.
   const keep: Record<string, string> = {};
@@ -189,7 +190,7 @@ export default async function CourseDetailsPage({
           </h1>
           {canChair && (
           <Link
-            href={editingCourse ? courseUrl : withQuery({ editCourse: "1" })}
+            href={editingCourse ? withQuery({ editCourse: "0" }) : courseUrl}
             title={editingCourse ? "Done editing course" : "Edit course description and details"}
             aria-label={editingCourse ? "Done editing course" : "Edit course description and details"}
             className={iconLinkClass}
@@ -218,7 +219,7 @@ export default async function CourseDetailsPage({
           clos={versionClos}
           editing={editingCourse}
           canLock={canLockClos(me, program.id)}
-          doneHref={courseUrl}
+          doneHref={withQuery({ editCourse: "0" })}
           preserve={keep}
         />
       </div>

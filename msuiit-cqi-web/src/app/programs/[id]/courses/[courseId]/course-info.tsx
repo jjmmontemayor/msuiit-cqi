@@ -183,7 +183,7 @@ export function CourseInfo({
           <h2 className="text-lg font-medium">Course Learning Outcomes</h2>
           {curriculumVersions.length > 0 && (
             <form method="get" className="flex items-end gap-2">
-              {editing && <input type="hidden" name="editCourse" value="1" />}
+              {!editing && <input type="hidden" name="editCourse" value="0" />}
               {Object.entries(preserve)
                 .filter(([k]) => k !== "curriculumVersionId")
                 .map(([k, v]) => (
