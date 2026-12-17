@@ -319,6 +319,39 @@ erDiagram
   for a real multi-user app where narrative entry needs to be attributable and
   access-controlled per program.
 
+## Syllabus assessment and CQI (added after the original design)
+
+- **`learning_plan_entries`** store each week-block's length as a number of
+  weeks; the displayed label ("1", "2 - 5") is computed from `display_order` and
+  the week counts, so reordering renumbers automatically. `co_labels` remains
+  the week's target CLOs.
+- **`offering_clos`** holds a CLO's per-offering settings: `weight` (share of
+  the course score), taxonomy, evidence reference, benchmark score (default 70)
+  and target percentage (default 75). **`offering_clo_plos`** overrides one
+  CLO-PLO cell for a single offering (empty level = deliberately blank; no row =
+  use the program mapping).
+- **`assessment_tasks`** belong to an offering and optionally a
+  `learning_plan_entry` (week). `clo_id`/`weight` mirror the task's primary CLO.
+- **`assessment_task_clos`** links a task to every CLO it counts toward. The task
+  has one score out of `max_score`; each row's `points` is that CLO's share of
+  the max (rows sum to `max_score`) and `weight` is the task's percent within
+  the CLO. A week's tasks follow the week's target CLOs (`syncWeekClos`): a task
+  keeps those of its CLOs the week still targets, or gets all of them if none
+  remain, with points split evenly when the set changes.
+- **`course_cqi_reports`** / **`cqi_actions`**: written parts of a course CQI
+  report and its Improvement Monitor rows (one report per offering).
+  **`program_cqi_reports`** / **`program_cqi_outcomes`**: program report over a
+  range of academic years, with analysis and recommendation per PLO. Numbers are
+  computed from uploaded scores, not stored.
+- **`course_surveys`** / **`survey_responses`**: anonymous student CLO surveys
+  opened by a token link. `open_count` and `last_opened_at` track form opens (to
+  compare with responses); a survey can be deleted only while it has no
+  responses. Ratings never change CLO scores (indirect assessment).
+- **`users`** gained `is_admin`, `password_is_temporary`, `last_login_at` and
+  `last_login_method`; `program_role` is `ADMIN | PROGRAM_CHAIR | FACULTY | STAFF |
+  VIEWER`, one role per user per program. Only admins and a program's chairs may
+  lock or unlock its CLOs.
+
 ## Derived views (not tables)
 
 Computed on read from `clo_attainments` and `clo_plo_mappings`/`mapping_levels`, so

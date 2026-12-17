@@ -243,7 +243,7 @@
   <div class="grid">
     <div class="card">
       <ol class="steps">
-        <li>Open the course page and find <b>Syllabi</b> (Admin: the <b>Syllabi</b> tab).</li>
+        <li>Open the course page (the same page whether you come from the program or from Program Setup) and find <b>Syllabi</b>.</li>
         <li>Use <b>Add syllabus</b>. Choose the <b>academic year</b> and <b>semester</b> from the dropdowns, and the section.</li>
         <li>Enter the instructor and pick the <b>modality</b> from the dropdown.</li>
         <li>Save, then click the row to open it.</li>
@@ -262,11 +262,11 @@
   <p>Opening a row shows the syllabus read-only. Use the <b>Edit / View</b> toggle to switch to editing.</p>
   <table>
     <tr><th>Section</th><th>What to do</th></tr>
-    <tr><td>Learning plan</td><td>Add a week entry: pick the week (or a range such as <i>Week 2 &ndash; Week 3</i>), the CLOs covered, topics, teaching/learning methodology and assessments. Entries can be edited or deleted later.</td></tr>
+    <tr><td>Learning plan</td><td>Add a week entry: enter <b>how many weeks</b> it covers (week numbers are computed and renumber when you drag entries), the CLOs covered, topics, methodology and assessments. Each lesson outcome is its own field. A red warning appears if the plan runs past the course&rsquo;s number of weeks. Pick an assessment type from the dropdown or type a new name; when the week targets several CLOs, tick which ones it counts toward.</td></tr>
     <tr><td>CLO-PLO alignment</td><td>Comes from the mapping you set up in Step 5, so it stays consistent.</td></tr>
-    <tr><td>Assessment &amp; grading</td><td>Fill in the assessment blueprint and grade scale.</td></tr>
+    <tr><td>Assessment &amp; grading</td><td>Each CLO has its own tinted card listing its tasks. A task that counts toward several CLOs appears under each as <i>(shared)</i> with one score; set the <b>points</b> (they add up to the task&rsquo;s max score, e.g. 60 + 40 of 100) and the <b>weight</b> per CLO. A weight above the remaining percentage is not saved and shows a warning. Locked CLOs cannot be changed.</td></tr>
     <tr><td>References</td><td>Add each textbook or resource on its own line. Remove one with the <b>x</b>, or edit it inline.</td></tr>
-    <tr><td>Signatories</td><td>Prepared by, reviewed by and approved by, in their own section.</td></tr>
+    <tr><td>Signatories</td><td>Prepared by, reviewed by and approved by. Start typing a name and choose a matching user from the dropdown.</td></tr>
   </table>
   <div class="note">Course code, title, credits, description and prerequisites are not editable here. They come from the course (Step 3).</div>
 </section>
@@ -284,12 +284,25 @@
     </div>
     <div class="card">
       <ul class="list">
-        <li><b>Archive</b> (admin): hides an outdated syllabus from the current list but keeps it.</li>
-        <li><b>Delete</b> (admin): permanently removes a syllabus.</li>
+        <li><b>Archive</b>: hides an outdated syllabus from the current list but keeps it; <b>Restore</b> brings it back.</li>
+        <li><b>Delete</b>: permanently removes a syllabus.</li>
+        <li><b>Lock CLOs</b> (admin or program chair): freezes a course&rsquo;s CLOs.</li>
         <li><b>Export</b>: generates the syllabus as a PDF for printing or submission.</li>
       </ul>
     </div>
   </div>
+</section>
+
+<section class="slide">
+  <div class="kicker">Step 7</div>
+  <h2>CQI report, scores and surveys</h2>
+  <ul class="list">
+    <li>Open a syllabus and go to <b>CQI</b>. The page is read-only until you choose <b>Edit</b>; view-only syllabi cannot upload scores.</li>
+    <li><b>Upload scores</b>: download the blank attainment template, fill in one overall score per student (the grading sheet also shows a breakdown per CLO), and upload it.</li>
+    <li><b>Surveys</b>: create a student survey and share its link. Each card shows how many times the form was opened and how many responses came in. A survey with no responses can be deleted.</li>
+    <li>Write the course CQI report; program chairs compile the program CQI report across academic years.</li>
+  </ul>
+  <div class="note">Saving anywhere in the app shows a short &ldquo;saved&rdquo; notice at the top of the page.</div>
 </section>
 
 <section class="slide">
