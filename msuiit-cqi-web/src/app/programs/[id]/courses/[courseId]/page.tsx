@@ -81,6 +81,7 @@ export default async function CourseDetailsPage({
     copyError?: string;
     curriculumVersionId?: string;
     editCourse?: string;
+    imported?: string;
   }>;
 }) {
   const { id, courseId } = await params;
@@ -91,6 +92,7 @@ export default async function CourseDetailsPage({
     copyError,
     curriculumVersionId: versionIdParam,
     editCourse,
+    imported,
   } = await searchParams;
   // The URL may carry the program code (e.g. BSCS) rather than its id, so resolve
   // the program first and use its real id for the program-scoped queries.
@@ -222,6 +224,14 @@ export default async function CourseDetailsPage({
       </div>
 
       <div className="border-t border-neutral-300 pt-8 dark:border-neutral-700">
+      {imported && (
+        <p
+          role="status"
+          className="mb-3 rounded-md border border-sky-200 bg-sky-50 p-3 text-sm text-sky-900 dark:border-sky-900 dark:bg-sky-950/40 dark:text-sky-200"
+        >
+          {imported}
+        </p>
+      )}
       {!selectedOffering ? (
         <section>
           <div className="flex flex-wrap items-end justify-between gap-3">
