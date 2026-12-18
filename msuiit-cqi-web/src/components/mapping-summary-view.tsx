@@ -334,13 +334,38 @@ export function ProgressionChart({
     return { inYear, counts };
   };
 
+  // Semesters in use, in order; courses with none set go under "—".
+  const termsUsed = (['1', '2', 'Summer'] as const).filter((t) =>
+    rows.some((r) => r.courses.some((c) => termLabel(c.term) === t)),
+  );
+  const semesters: string[] = [
+    ...termsUsed,
+    ...(rows.some((r) => r.courses.some((c) => termLabel(c.term) === '—')) ? ['—'] : []),
+  ];
+  const semCounts = (row: PloSummaryRow, year: number | null, sem: string) => {
+    const counts: Record<string, number> = {};
+    for (const c of row.courses) {
+      if ((c.yearLevel ?? null) !== year || termLabel(c.term) !== sem) continue;
+      for (const [id, n] of Object.entries(c.countsByLevelId)) counts[id] = (counts[id] ?? 0) + n;
+    }
+    return counts;
+  };
+  const semMax = Math.max(
+    1,
+    ...rows.flatMap((r) =>
+      columns.flatMap((y) =>
+        semesters.map((sem) => Object.values(semCounts(r, y, sem)).reduce((a, b) => a + b, 0)),
+      ),
+    ),
+  );
+
   return (
     <div className="space-y-3">
       <p className="text-sm text-neutral-600 dark:text-neutral-400">
-        Each row is a PLO and each column a year level. A cell shows the mapping
-        levels reached by that year&apos;s courses, so you can see where the PLO
-        starts and whether it reaches a higher level by the last year. Click a
-        cell to see its courses.
+        Each row is a PLO and each column a year level. Inside a year, one small
+        bar per semester shows how many CLOs map to the PLO and at which level,
+        so you can see where the PLO starts and whether it goes deeper by the
+        last year. Click a year&apos;s bars to see its courses.
       </p>
       <Legend levels={levels} colors={levelColors} />
       <div className="overflow-x-auto rounded-md border border-neutral-200 dark:border-neutral-800">
@@ -394,17 +419,37 @@ export function ProgressionChart({
                               type="button"
                               onClick={() => setPicked(active ? null : { ploId: row.ploId, year: y })}
                               title={`${inYear.length} course${inYear.length === 1 ? '' : 's'} (click to see them)`}
-                              className={`inline-flex flex-wrap justify-center gap-1 rounded p-1 hover:bg-neutral-100 dark:hover:bg-neutral-800 ${active ? 'ring-2 ring-neutral-900 dark:ring-neutral-100' : ''}`}
+                              className={`w-full min-w-36 space-y-1 rounded p-1.5 text-left hover:bg-neutral-100 dark:hover:bg-neutral-800 ${active ? 'ring-2 ring-neutral-900 dark:ring-neutral-100' : ''}`}
                             >
-                              {present.map((l) => (
-                                <span
-                                  key={l.id}
-                                  className={`inline-flex h-6 min-w-6 items-center justify-center rounded-full px-1.5 text-xs font-medium ${levelColors[l.id]?.badge ?? ''}`}
-                                >
-                                  {l.displayCode}
-                                  {counts[l.id] > 1 && <span className="ml-0.5 opacity-80">×{counts[l.id]}</span>}
-                                </span>
-                              ))}
+                              {semesters.map((sem) => {
+                                const sc = semCounts(row, y, sem);
+                                const total = Object.values(sc).reduce((a, b) => a + b, 0);
+                                return (
+                                  <div key={sem} className="flex items-center gap-1.5">
+                                    <span className="w-9 shrink-0 text-[10px] text-neutral-500">
+                                      {sem === '—' ? 'n/a' : sem === 'Summer' ? 'Sum' : `Sem ${sem}`}
+                                    </span>
+                                    <span className="h-3.5 flex-1 rounded-sm bg-neutral-100 dark:bg-neutral-900">
+                                      {total > 0 && (
+                                        <span className="flex h-full" style={{ width: `${(total / semMax) * 100}%` }}>
+                                          {levels.map((l) =>
+                                            sc[l.id] ? (
+                                              <span
+                                                key={l.id}
+                                                title={`${l.displayCode} = ${l.label}: ${sc[l.id]}`}
+                                                className={`flex items-center justify-center text-[9px] font-medium first:rounded-l-sm last:rounded-r-sm ${levelColors[l.id]?.badge ?? ''}`}
+                                                style={{ width: `${(sc[l.id] / total) * 100}%` }}
+                                              >
+                                                {sc[l.id]}
+                                              </span>
+                                            ) : null,
+                                          )}
+                                        </span>
+                                      )}
+                                    </span>
+                                  </div>
+                                );
+                              })}
                             </button>
                           )}
                         </td>
