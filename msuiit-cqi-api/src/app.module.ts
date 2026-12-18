@@ -31,12 +31,14 @@ import { AttainmentsModule } from './attainments/attainments.module';
 import { EvaluationsModule } from './evaluations/evaluations.module';
 import { ReportsModule } from './reports/reports.module';
 import { UsersModule } from './users/users.module';
+import { FeedbackModule } from './feedback/feedback.module';
 import { AuthModule } from './auth/auth.module';
 
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
     PrismaModule,
+    FeedbackModule,
     ProgramsModule,
     SyllabusModule,
     CqiModule,

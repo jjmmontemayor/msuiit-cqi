@@ -276,6 +276,9 @@ export function AppShell({
               <Link href="/account" className={link('/account', 'account')}>
                 Profile settings
               </Link>
+              <Link href="/feedback" className={link('/feedback', 'account')}>
+                Report an issue
+              </Link>
               <form action={signOut}>
                 <button className="block w-full rounded-r-md border-l-2 border-transparent px-2.5 py-1.5 text-left text-sm text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-neutral-900 dark:hover:text-neutral-100">
                   Sign out

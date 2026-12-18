@@ -3,7 +3,7 @@ import type { NextConfig } from "next";
 // The old /admin pages moved into the main app; keep bookmarks working.
 const nextConfig: NextConfig = {
   // Syllabus PDFs are uploaded through a server action.
-  experimental: { serverActions: { bodySizeLimit: '10mb' } },
+  experimental: { serverActions: { bodySizeLimit: '55mb' } },
   async redirects() {
     return [
       { source: "/admin", destination: "/dashboard", permanent: true },

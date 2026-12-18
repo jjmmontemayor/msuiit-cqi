@@ -840,3 +840,49 @@ model SurveyResponse {
 
   @@map("survey_responses")
 }
+
+enum FeedbackKind {
+  BUG
+  FEATURE
+}
+
+enum FeedbackStatus {
+  OPEN
+  IN_PROGRESS
+  DONE
+  WONT_FIX
+}
+
+// A bug report or feature request from a signed-in user, with optional
+// screenshots and sample files (stored in the database).
+model Feedback {
+  id          String         @id @default(uuid())
+  kind        FeedbackKind
+  title       String
+  description String
+  pageUrl     String?        @map("page_url")
+  userId      String         @map("user_id")
+  userName    String         @map("user_name")
+  userEmail   String         @map("user_email")
+  status      FeedbackStatus @default(OPEN)
+  adminNote   String?        @map("admin_note")
+  createdAt   DateTime       @default(now()) @map("created_at")
+  updatedAt   DateTime       @updatedAt @map("updated_at")
+
+  files FeedbackFile[]
+
+  @@map("feedback")
+}
+
+model FeedbackFile {
+  id         String @id @default(uuid())
+  feedbackId String @map("feedback_id")
+  fileName   String @map("file_name")
+  mimeType   String @map("mime_type")
+  size       Int
+  data       Bytes
+
+  feedback Feedback @relation(fields: [feedbackId], references: [id], onDelete: Cascade)
+
+  @@map("feedback_files")
+}
