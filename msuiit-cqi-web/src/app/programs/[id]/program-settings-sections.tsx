@@ -16,6 +16,7 @@ import {
   createMappingLevel,
   deleteCurriculumVersion,
   deleteMappingLevel,
+  deleteProgram,
   updateAttainmentBenchmark,
   updateMappingLevelWeights,
   updateProgramIdentity,
@@ -23,6 +24,7 @@ import {
 import { EditableSection } from "@/components/editable-section";
 import { BatchRow } from "@/app/programs/[id]/batch-row";
 import { CohortYearFields } from "@/app/programs/[id]/cohort-year-fields";
+import { getMe, isActingAdmin } from "@/lib/me";
 import { DeleteButton } from "@/components/icon-buttons";
 
 // Program Settings content (identity, batches, curriculum versions, mapping
@@ -43,6 +45,7 @@ export async function ProgramSettingsSections({
     mappingLevels,
     benchmark,
     directory,
+    me,
   ] = await Promise.all([
     apiFetch<Cohort[]>(`/cohorts?programId=${program.id}`),
     apiFetch<CurriculumVersion[]>(
@@ -55,6 +58,7 @@ export async function ProgramSettingsSections({
       `/attainment-benchmark?programId=${program.id}`,
     ),
     apiFetch<Person[]>("/users/directory"),
+    getMe(),
   ]);
 
   const advisersByCohort = new Map<string, CohortAdviser[]>();
@@ -547,6 +551,40 @@ export async function ProgramSettingsSections({
           </button>
         </form>
       </EditableSection>
+
+      {isActingAdmin(me) && (
+        <section className="rounded-lg border border-red-200 p-4 dark:border-red-900/60">
+          <h3 className="text-sm font-semibold text-red-700 dark:text-red-400">
+            Remove program
+          </h3>
+          <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-400">
+            Permanently deletes {program.code} with its PLOs, course list,
+            mappings, batches, syllabi and CQI reports. Courses stay in the
+            catalog. Programs with student records cannot be removed. This
+            cannot be undone.
+          </p>
+          <form
+            action={deleteProgram.bind(null, program.id, program.code)}
+            className="mt-3 flex flex-wrap items-end gap-3"
+          >
+            <label className="text-sm">
+              Type <span className="font-mono font-semibold">{program.code}</span> to confirm
+              <input
+                name="confirm"
+                required
+                autoComplete="off"
+                className="mt-1 block w-40 rounded-md border border-neutral-300 px-3 py-1.5 text-sm dark:border-neutral-700 dark:bg-neutral-900"
+              />
+            </label>
+            <button
+              type="submit"
+              className="rounded-md bg-red-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-red-700"
+            >
+              Remove program
+            </button>
+          </form>
+        </section>
+      )}
     </div>
   );
 }

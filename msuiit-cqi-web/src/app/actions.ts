@@ -29,6 +29,24 @@ function mappingLevelErrorMessage(err: ApiError): string {
   }
 }
 
+// Admin only (enforced by the API). The admin must type the program code to confirm.
+export async function deleteProgram(programId: string, programCode: string, formData: FormData) {
+  const back = `/programs/${programId}/setup/details`;
+  if (str(formData, "confirm").toUpperCase() !== programCode.toUpperCase()) {
+    redirect(`${back}?mappingLevelError=${encodeURIComponent("Type the program code exactly to confirm removal.")}`);
+  }
+  try {
+    await apiFetch(`/programs/${programId}`, { method: "DELETE" });
+  } catch (err) {
+    if (err instanceof ApiError) {
+      redirect(`${back}?mappingLevelError=${encodeURIComponent(mappingLevelErrorMessage(err))}`);
+    }
+    throw err;
+  }
+  revalidatePath("/", "layout");
+  redirect("/");
+}
+
 export async function updateMappingLevelWeights(programId: string, formData: FormData) {
   const levels = await apiFetch<MappingLevel[]>(`/mapping-levels?programId=${programId}`);
   try {

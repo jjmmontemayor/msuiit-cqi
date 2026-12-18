@@ -132,6 +132,14 @@ export class ProgramsService {
 
   async remove(idOrCode: string) {
     const program = await this.findOne(idOrCode);
+    const students = await this.prisma.student.count({
+      where: { programId: program.id },
+    });
+    if (students > 0) {
+      throw new ConflictException(
+        `This program has ${students} student record(s) and cannot be removed.`,
+      );
+    }
     return this.prisma.program.delete({ where: { id: program.id } });
   }
 }
