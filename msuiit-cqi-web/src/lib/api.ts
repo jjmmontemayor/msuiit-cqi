@@ -101,6 +101,7 @@ export interface Course {
   labHours: number | null;
   weeks: number | null;
   prerequisites: string | null;
+  prerequisiteRemarks?: string | null;
 }
 
 export type CourseCategory = 'MAJOR' | 'MINOR' | 'ELECTIVE';

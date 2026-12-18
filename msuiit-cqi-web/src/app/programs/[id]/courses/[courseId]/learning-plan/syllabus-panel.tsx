@@ -539,7 +539,11 @@ export async function SyllabusPanel({
                 <dt className="text-xs text-neutral-500">
                   Pre-requisite / co-requisite
                 </dt>
-                <dd>{offering.course?.prerequisites || "None"}</dd>
+                <dd>
+                  {[offering.course?.prerequisites, offering.course?.prerequisiteRemarks]
+                    .filter(Boolean)
+                    .join("; ") || "None"}
+                </dd>
               </div>
             </dl>
           </div>

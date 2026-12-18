@@ -14,6 +14,7 @@ export interface CourseCqiDocument {
     lectureHours: number | null;
     labHours: number | null;
     prerequisites: string | null;
+    prerequisiteRemarks?: string | null;
   };
   modality: string | null;
   term: {
@@ -81,7 +82,7 @@ export function buildCourseCqiTyp(d: CourseCqiDocument): string {
     ['Credits', course.credits != null ? `${course.credits} units` : null],
     ['Modality', d.modality],
     ['Contact Hours', hours],
-    ['Pre-requisite / Co-requisite', course.prerequisites || 'None'],
+    ['Pre-requisite / Co-requisite', [course.prerequisites, course.prerequisiteRemarks].filter(Boolean).join('; ') || 'None'],
     [
       'A.Y. and Semester',
       `${d.term.schoolYearStart} - ${d.term.schoolYearEnd}, ${semesterName(d.term.semester)}`,

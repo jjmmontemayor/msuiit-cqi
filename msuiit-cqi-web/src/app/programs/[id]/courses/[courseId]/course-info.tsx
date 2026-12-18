@@ -69,7 +69,9 @@ export function CourseInfo({
           </div>
           <div>
             <dt className="text-neutral-500">Prerequisites</dt>
-            <dd className="mt-0.5">{course.prerequisites ?? "—"}</dd>
+            <dd className="mt-0.5">
+              {[course.prerequisites, course.prerequisiteRemarks].filter(Boolean).join("; ") || "—"}
+            </dd>
           </div>
         </dl>
         ) : (
@@ -156,12 +158,26 @@ export function CourseInfo({
                 className={field}
               >
                 <option value="">None</option>
+                {course.prerequisites &&
+                  !otherCourses.some((c) => c.code === course.prerequisites) && (
+                    <option value={course.prerequisites}>{course.prerequisites}</option>
+                  )}
                 {otherCourses.map((c) => (
                   <option key={c.id} value={c.code}>
                     {c.code} — {c.title}
                   </option>
                 ))}
               </select>
+            </label>
+            <label className="text-sm sm:col-span-2">
+              Additional remarks
+              <input
+                name="prerequisiteRemarks"
+                maxLength={255}
+                defaultValue={course.prerequisiteRemarks ?? ""}
+                placeholder="e.g. 3rd year standing, 90% of the course completed"
+                className={field}
+              />
             </label>
             <div className="sm:col-span-4">
               <button type="submit" className={primaryButton}>

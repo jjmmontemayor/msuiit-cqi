@@ -426,7 +426,10 @@ export class SyllabusService {
         title: offering.course.title,
         description: offering.course.description,
         credits: offering.course.credits,
-        prerequisites: offering.course.prerequisites,
+        prerequisites:
+          [offering.course.prerequisites, offering.course.prerequisiteRemarks]
+            .filter(Boolean)
+            .join('; ') || null,
       },
       term: {
         schoolYearStart: offering.academicTerm.schoolYearStart,

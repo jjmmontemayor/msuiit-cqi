@@ -29,6 +29,8 @@ export function AddCoursePanel({
   const [credits, setCredits] = useState("3");
   const [weeks, setWeeks] = useState("18");
   const [description, setDescription] = useState("");
+  const [prerequisites, setPrerequisites] = useState("");
+  const [remarks, setRemarks] = useState("");
   const [focused, setFocused] = useState(false);
 
   const q = code.trim().toLowerCase();
@@ -59,6 +61,8 @@ export function AddCoursePanel({
     setCredits('3');
     setWeeks('18');
     setDescription('');
+    setPrerequisites('');
+    setRemarks('');
   }
 
   function fill(c: Course) {
@@ -67,6 +71,8 @@ export function AddCoursePanel({
     setCredits(c.credits != null ? String(c.credits) : "");
     setWeeks(c.weeks != null ? String(c.weeks) : "");
     setDescription(c.description ?? "");
+    setPrerequisites(c.prerequisites ?? "");
+    setRemarks(c.prerequisiteRemarks ?? "");
     setFocused(false);
   }
 
@@ -82,6 +88,8 @@ export function AddCoursePanel({
       // Left an existing course: clear what it filled in.
       setTitle("");
       setDescription("");
+      setPrerequisites("");
+      setRemarks("");
     }
   }
 
@@ -171,6 +179,41 @@ export function AddCoursePanel({
             className={`${input} ${match ? locked : ""}`}
           />
         </label>
+
+        <div className="grid gap-2 sm:grid-cols-2">
+          <label className="text-sm">
+            Prerequisite course (optional)
+            <select
+              name="prerequisites"
+              value={prerequisites}
+              disabled={!!match}
+              onChange={(e) => setPrerequisites(e.target.value)}
+              className={`${input} ${match ? locked : ""}`}
+            >
+              <option value="">None</option>
+              {prerequisites && !availableCourses.some((c) => c.code === prerequisites) && (
+                <option value={prerequisites}>{prerequisites}</option>
+              )}
+              {availableCourses.map((c) => (
+                <option key={c.id} value={c.code}>
+                  {c.code} — {c.title}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="text-sm">
+            Additional remarks (optional)
+            <input
+              name="prerequisiteRemarks"
+              maxLength={255}
+              value={remarks}
+              readOnly={!!match}
+              onChange={(e) => setRemarks(e.target.value)}
+              placeholder="e.g. 3rd year standing, 90% of the course completed"
+              className={`${input} ${match ? locked : ""}`}
+            />
+          </label>
+        </div>
 
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           <label className="text-sm">

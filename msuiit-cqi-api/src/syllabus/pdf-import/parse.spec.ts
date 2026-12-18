@@ -49,4 +49,40 @@ describe('parseSyllabus', () => {
     expect(r.warnings.length).toBeGreaterThan(0);
     expect(r.clos).toEqual([]);
   });
+
+  it('reads Course Outcomes written as CO1:, a superscript semester, and grade ranges like "91.11 to < 95.56 = 1.25"', () => {
+    y = 100;
+    const top = [
+      ...heading('1.', 'Course Information'),
+      ...row('Course Code', 'CSC124'),
+    ];
+    const term = piece('A.Y. 2025-2026 2', 200);
+    const pieces = [
+      ...top,
+      { ...piece('A.Y. and Semester:', 60), y: term.y },
+      term,
+      { ...piece('nd', 280), y: term.y - 4 },
+      { ...piece('Semester', 292), y: term.y },
+      ...heading('2.', 'Course Outcomes'),
+      piece('CO1: Explain algorithms.', 60),
+      piece('CO2: Analyze complexity.', 60),
+      ...heading('5.', 'Grading System'),
+      ...[
+        ['95.56 to 100', '1.00'],
+        ['91.11 to < 95.56', '1.25'],
+        ['86.67 to < 91.11', '1.50'],
+        ['82.22 to < 86.67', '1.75'],
+        ['77.78 to < 82.22', '2.00'],
+        ['0 to < 60.00', '5.00'],
+      ].flatMap(([range, grade]) => {
+        const a = piece(range, 100);
+        return [a, { ...piece('= ' + grade, 200), y: a.y }];
+      }),
+    ];
+    const r = parseSyllabus(pieces);
+    expect(r.info.semester).toBe(2);
+    expect(r.clos.map((c) => c.code)).toEqual(['CLO1', 'CLO2']);
+    expect(r.gradeScale[0]).toEqual({ min: 95.56, max: '', grade: '1.00' });
+    expect(r.gradeScale[r.gradeScale.length - 1].min).toBe(0);
+  });
 });

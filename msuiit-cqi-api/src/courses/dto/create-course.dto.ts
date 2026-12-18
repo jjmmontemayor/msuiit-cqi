@@ -38,4 +38,9 @@ export class CreateCourseDto {
   @IsString()
   @MaxLength(255)
   prerequisites?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(255)
+  prerequisiteRemarks?: string;
 }

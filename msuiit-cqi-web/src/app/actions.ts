@@ -497,6 +497,8 @@ export async function addCourseToProgram(programId: string, formData: FormData) 
         description: description || undefined,
         credits: optInt(formData, 'credits'),
         weeks: optInt(formData, 'weeks'),
+        prerequisites: str(formData, 'prerequisites') || undefined,
+        prerequisiteRemarks: str(formData, 'prerequisiteRemarks') || undefined,
       }),
     });
     courseId = course.id;
@@ -962,6 +964,7 @@ export async function updateCourseDetails(
   const title = str(formData, 'title');
   const description = str(formData, 'description');
   const prerequisites = str(formData, 'prerequisites');
+  const prerequisiteRemarks = str(formData, 'prerequisiteRemarks');
 
   await apiFetch(`/courses/${courseId}`, {
     method: 'PATCH',
@@ -973,7 +976,9 @@ export async function updateCourseDetails(
       lectureHours: optInt(formData, 'lectureHours'),
       labHours: optInt(formData, 'labHours'),
       weeks: optInt(formData, 'weeks'),
-      prerequisites: prerequisites || undefined,
+      // Empty clears it.
+      prerequisites: prerequisites || null,
+      prerequisiteRemarks: prerequisiteRemarks || null,
     }),
   });
 

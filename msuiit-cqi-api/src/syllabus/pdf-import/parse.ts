@@ -45,7 +45,7 @@ interface Line {
 
 const BULLET = /^[●•▪◦·\-–]$/;
 const BULLET_START = /^[●•▪◦·]\s*/;
-const MARK = /^[✓✔✅☑√]$/;
+const MARK = /^(?:[✓✔✅☑√]|[Xx])$/;
 
 const clean = (s: string) =>
   s
@@ -55,7 +55,30 @@ const clean = (s: string) =>
 
 // ---------------------------------------------------------------- lines ----
 
-function toLines(pieces: Piece[], tol = 3): Line[] {
+// A superscript "nd" sits a little above the "2" it belongs to; put it back.
+function mergeOrdinals(pieces: Piece[]): Piece[] {
+  const out = pieces.map((p) => ({ ...p }));
+  const drop = new Set<Piece>();
+  for (const o of out) {
+    if (!/^(st|nd|rd|th)$/.test(o.text)) continue;
+    const host = out.find(
+      (p) =>
+        p !== o &&
+        p.page === o.page &&
+        /\d$/.test(p.text) &&
+        Math.abs(p.y - o.y) <= 8 &&
+        Math.abs(p.x + p.w - o.x) <= 4,
+    );
+    if (!host) continue;
+    host.text += o.text;
+    host.w += o.w;
+    drop.add(o);
+  }
+  return out.filter((p) => !drop.has(p));
+}
+
+function toLines(raw: Piece[], tol = 3): Line[] {
+  const pieces = mergeOrdinals(raw);
   const sorted = [...pieces].sort((a, b) => a.page - b.page || a.y - b.y || a.x - b.x);
   const lines: Line[] = [];
   for (const p of sorted) {
@@ -79,19 +102,31 @@ function dropRepeated(pieces: Piece[]): Piece[] {
   if (pages < 3) return pieces;
   const rows = new Map<number, Set<number>>();
   for (const p of pieces) {
-    if (p.y > 110 && p.y < p.pageHeight - 70) continue;
+    if (p.y > 130 && p.y < p.pageHeight - 45) continue;
     const key = Math.round(p.y / 4);
     (rows.get(key) ?? rows.set(key, new Set()).get(key)!).add(p.page);
   }
   const repeated = new Set(
     [...rows].filter(([, set]) => set.size >= pages * 0.6).map(([y]) => y),
   );
+  // The same words a point or two off from page to page are a header too.
+  const words = new Map<string, Set<number>>();
+  for (const p of pieces) {
+    if (p.y > 130 && p.y < p.pageHeight - 45) continue;
+    if (!/[A-Za-z]{3}/.test(p.text)) continue;
+    const key = `${Math.round(p.y / 10)}|${p.text}`;
+    (words.get(key) ?? words.set(key, new Set()).get(key)!).add(p.page);
+  }
+  const repeatedWords = (p: Piece) =>
+    [-1, 0, 1].some(
+      (d) => (words.get(`${Math.round(p.y / 10) + d}|${p.text}`)?.size ?? 0) >= pages * 0.6,
+    );
   return pieces.filter((p) => {
-    const margin = p.y <= 110 || p.y >= p.pageHeight - 70;
+    const margin = p.y <= 130 || p.y >= p.pageHeight - 45;
     if (!margin) return true;
-    if (repeated.has(Math.round(p.y / 4))) return false;
+    if (repeated.has(Math.round(p.y / 4)) || repeatedWords(p)) return false;
     // A lone page number in the bottom margin.
-    return !(p.y >= p.pageHeight - 70 && /^\d{1,3}$/.test(p.text));
+    return !(p.y >= p.pageHeight - 45 && /^\d{1,3}$/.test(p.text));
   });
 }
 
@@ -112,7 +147,7 @@ type SectionName =
 const HEADINGS: [SectionName, RegExp][] = [
   ['info', /course information/i],
   ['align', /alignment/i],
-  ['clos', /learning outcomes/i],
+  ['clos', /(?:learning|course) outcomes/i],
   ['blueprint', /assessment blueprint/i],
   ['plan', /learning plan/i],
   ['grading', /grading system/i],
@@ -131,7 +166,7 @@ interface Section {
 function findSections(lines: Line[]): Section[] {
   const found: Omit<Section, 'to'>[] = [];
   for (const l of lines) {
-    const m = /^(\d+)\.\s*(.+)$/.exec(l.text);
+    const m = /^(\d+)(?:\.(?!\d)\s*|\s+)(.+)$/.exec(l.text);
     if (!m || l.pieces[0].x > 90) continue;
     const hit = HEADINGS.find(([, re]) => re.test(m[2]));
     if (hit) found.push({ name: hit[0], from: { page: l.page, y: l.y } });
@@ -155,7 +190,7 @@ const inSection = (s: Section, p: { page: number; y: number }) =>
 const FIELDS: [string, RegExp][] = [
   ['code', /^Course Code\s*:?/i],
   ['title', /^Course Title\s*:?/i],
-  ['description', /^Description\s*:?/i],
+  ['description', /^(?:Course )?Description\s*:?/i],
   ['credits', /^Credits\s*:?/i],
   ['modality', /^Modality\s*:?/i],
   ['contact', /^Contact Hours\s*:?/i],
@@ -196,7 +231,7 @@ function parseInfo(pieces: Piece[]): ParsedSyllabus['info'] {
     if (title && credits && line.y > title.y + 3 && line.y < credits.y - 3) {
       key = 'description';
     } else {
-      key = [...ys].reverse().find((r) => line.y >= r.y - 3)?.key;
+      key = [...ys].reverse().find((r) => line.y >= r.y - 6)?.key;
     }
     if (key) (out[key] ??= []).push(line.text);
   }
@@ -204,7 +239,9 @@ function parseInfo(pieces: Piece[]): ParsedSyllabus['info'] {
   const info: ParsedSyllabus['info'] = {};
   if (val('code')) info.code = val('code');
   if (val('title')) info.title = val('title');
-  if (val('description')) info.description = val('description');
+  // The template's hint, "(Overview, nature of the course ...)", is not part of it.
+  const desc = val('description').replace(/^\((?:overview|brief)[^)]*\)\s*/i, '');
+  if (desc) info.description = desc;
   const credit = /(\d+(?:\.\d+)?)/.exec(val('credits'));
   if (credit) info.credits = Math.round(Number(credit[1]));
   if (val('modality')) info.modality = val('modality');
@@ -213,8 +250,12 @@ function parseInfo(pieces: Piece[]): ParsedSyllabus['info'] {
   const term = val('term');
   const ay = /(\d{4})\s*[-–]\s*(\d{4})/.exec(term);
   if (ay) info.academicYear = `${ay[1]} - ${ay[2]}`;
-  const sem = /(?:semester|term|sem)\s*(\d)/i.exec(term);
+  const sem =
+    /(?:semester|term|sem)\s*(\d)/i.exec(term) ??
+    /(\d)\s*(?:st|nd|rd|th)?\s*(?:semester|term|sem)\b/i.exec(term);
   if (sem) info.semester = Number(sem[1]);
+  else if (/\b(?:first|1st)\b.*(?:semester|term)/i.test(term)) info.semester = 1;
+  else if (/\b(?:second|2nd)\b.*(?:semester|term)/i.test(term)) info.semester = 2;
   else if (/summer|mid-?year/i.test(term)) info.semester = 3;
   return info;
 }
@@ -223,22 +264,29 @@ function parseInfo(pieces: Piece[]): ParsedSyllabus['info'] {
 
 function parseClos(text: string): ParsedSyllabus['clos'] {
   const flat = text.replace(/\s+/g, ' ');
-  const re = /(?:^|\s)CLO\s*(\d+)\s*[:.\-–]\s*/g;
+  const re = /(?:^|\s)(?:\(\s*(?:CLO|CO)\s*(\d+)\s*\)\s*[:.\-–]?|(?:CLO|CO)\s*(\d+)\s*[:.\-–])\s*/g;
   const marks = [...flat.matchAll(re)];
   return marks.map((m, i) => {
     const start = (m.index ?? 0) + m[0].length;
     const end = marks[i + 1]?.index ?? flat.length;
-    return { code: `CLO${m[1]}`, description: flat.slice(start, end).trim() };
+    return { code: `CLO${m[1] ?? m[2]}`, description: flat.slice(start, end).trim() };
   });
 }
 
 // ---------------------------------------------------------- grade scale ----
 
 function parseGradeScale(text: string): ParsedSyllabus['gradeScale'] {
+  const lined = parseGradeLines(text);
+  if (lined.length >= 5) return lined;
   const bands: ParsedSyllabus['gradeScale'] = [];
+  // "91.11 to < 95.56 = 1.25" (one range per line).
+  const to = /(\d+(?:\.\d+)?)\s*to\s*<?\s*(\d+(?:\.\d+)?)\s*=\s*([1-5]\.\d{2})/gi;
+  for (const m of text.matchAll(to)) {
+    bands.push({ min: Number(m[1]), max: m[2], grade: m[3] });
+  }
   // "98 – 100   1.00   80 – 82   2.50" and "below 75   5.00".
   const pair = /(\d+(?:\.\d+)?)\s*[-–]\s*(\d+(?:\.\d+)?)\s+([1-5]\.\d{2})/g;
-  for (const m of text.matchAll(pair)) {
+  for (const m of bands.length ? [] : text.matchAll(pair)) {
     bands.push({ min: Number(m[1]), max: m[2], grade: m[3] });
   }
   const below = /below\s+(\d+(?:\.\d+)?)\s*%?\s+(5\.00)/i.exec(text);
@@ -254,6 +302,31 @@ function parseGradeScale(text: string): ParsedSyllabus['gradeScale'] {
     }));
   }
   return [];
+}
+
+// "95.64 – 100+  1.0" and "below – 59.99  5.0", one band per line, in table order.
+function parseGradeLines(text: string): ParsedSyllabus['gradeScale'] {
+  const grade = (g: string) => Number(g).toFixed(2);
+  const bands: ParsedSyllabus['gradeScale'] = [];
+  for (const raw of text.split('\n')) {
+    const line = raw.trim();
+    let m = /^(\d+(?:\.\d+)?)\s*[-–]\s*(\d+(?:\.\d+)?)\+?\s+([1-5](?:\.\d{1,2})?)$/.exec(line);
+    if (m) {
+      bands.push({ min: Number(m[1]), max: m[2], grade: grade(m[3]) });
+      continue;
+    }
+    m = /^below\s*[-–]?\s*(\d+(?:\.\d+)?)\s+([1-5](?:\.\d{1,2})?)$/i.exec(line);
+    if (m) bands.push({ min: 0, max: m[1], grade: grade(m[2]) });
+  }
+  if (bands.length < 5) return [];
+  // A typo in the table can leave a band out of order; the next band's top tells its bottom.
+  bands.forEach((b, i) => {
+    const next = bands[i + 1];
+    if (i > 0 && b.min >= bands[i - 1].min && next?.max) {
+      b.min = Math.round((Number(next.max) + 0.01) * 100) / 100;
+    }
+  });
+  return bands.map((b, i) => ({ ...b, max: i === 0 ? '' : b.max }));
 }
 
 // A scale written as one column of ranges next to one column of grades.
@@ -302,15 +375,21 @@ function parseColumnGradeScale(pieces: Piece[]): ParsedSyllabus['gradeScale'] {
 // Lines of one table cell into items: a bullet, or "Label :", starts a new one.
 function cellItems(pieces: Piece[]): string[] {
   const items: string[] = [];
-  for (const line of toLines(pieces)) {
+  const all = toLines(pieces);
+  // Without bullets, each line that starts with a capital is its own item.
+  const plain = !all.some((l) => BULLET.test(l.pieces[0].text) || BULLET_START.test(l.text.trim()));
+  for (const line of all) {
     let text = line.text.trim();
     const bullet = BULLET.test(line.pieces[0].text) || BULLET_START.test(text);
     text = text.replace(BULLET_START, '').replace(/^[-–]\s+/, '');
     const labelled = /^[A-Z][A-Za-z ]{2,24}\s:\s/.test(text);
-    if (bullet || labelled || items.length === 0) items.push(text);
+    const capital = plain && /^[A-Z]/.test(text);
+    if (bullet || labelled || capital || items.length === 0) items.push(text);
     else items[items.length - 1] += ' ' + text;
   }
-  return items.map((i) => clean(i).replace(/\s+([,;:)])/g, '$1')).filter(Boolean);
+  return items
+    .map((i) => clean(i).replace(/\s+([,;:)])/g, '$1').replace(/,$/, ''))
+    .filter(Boolean);
 }
 
 const cellText = (pieces: Piece[]) =>
@@ -354,11 +433,14 @@ function snap(hx: number, content: Piece[], lo = 40, hi = 14): number {
     const x = Math.round(p.x);
     counts.set(x, (counts.get(x) ?? 0) + 1);
   }
-  const hits = [...counts]
-    .filter(([x, n]) => n >= 2 && x >= hx - lo && x <= hx + hi)
+  const near = [...counts].filter(([x]) => x >= hx - lo && x <= hx + hi);
+  const hits = near
+    .filter(([, n]) => n >= 2)
     .map(([x]) => x)
     .sort((a, b) => a - b);
-  return hits[0] ?? hx;
+  // A page with a single row has no repeats; take what sits beside the heading.
+  const lone = near.map(([x]) => x).sort((a, b) => a - b);
+  return hits[0] ?? lone[0] ?? hx;
 }
 
 // --------------------------------------------------------- learning plan ----
@@ -394,7 +476,7 @@ function planHeader(page: Piece[]): { geo: Omit<PlanGeometry, never>; bottom: nu
   let bottom = week.y + 20;
   for (const p of band) {
     if (p.x < (llo?.x ?? topics.x) || p.x >= teaching.x - 4) continue;
-    const m = /^CLO\s?(\d+)$/i.exec(p.text);
+    const m = /^(?:CLO|CO)\s?(\d+)$/i.exec(p.text);
     if (m) {
       clo.push({ n: Number(m[1]), x: p.x + p.w / 2 });
       bottom = Math.max(bottom, p.y);
@@ -447,10 +529,20 @@ function parsePlan(pieces: Piece[], warnings: string[]): ParsedSyllabus['plan'] 
     if (header) {
       // Cells start a little left of their (centred) headings.
       const g = header.geo;
+      const weekX = snap(g.week, content, 20, 28);
+      // Right edge of the week numbers, so Topics cells are not mistaken for them.
+      const weekEnd = Math.max(
+        weekX,
+        ...content
+          .filter((p) => p.x < g.topics - 40 && /^\d+(\s*[-–]\s*\d+)?$/.test(p.text))
+          .map((p) => p.x + p.w),
+      );
       geo = {
         ...g,
-        week: snap(g.week, content, 20, 28),
-        topics: snap(g.topics, content),
+        week: weekX,
+        // A wide, centred Topics heading: cells may start well left of it, but
+        // never as far left as the week numbers.
+        topics: snap(g.topics, content, Math.max(40, Math.min(75, g.topics - weekEnd - 3))),
         llo: snap(g.llo, content),
         teaching: snap(g.teaching, content),
         resources: snap(g.resources, content),
@@ -463,8 +555,18 @@ function parsePlan(pieces: Piece[], warnings: string[]): ParsedSyllabus['plan'] 
     const anchors = content.filter(
       (p) => inWeekCol(p) && /^\d+(\s*[-–]\s*\d+)?$/.test(p.text),
     );
+    // Text under the last row (notes, the next subsection) is not part of it.
+    const lastY = Math.max(-Infinity, ...anchors.map((a) => a.y));
+    const cut = Math.min(
+      Infinity,
+      ...content
+        .filter((p) => inWeekCol(p) && !anchors.includes(p) && p.y > lastY + 4)
+        .map((p) => p.y),
+    );
     // Anything else in the week column is stray; keep only anchors there.
-    const body = content.filter((p) => !inWeekCol(p) || anchors.includes(p));
+    const body = content.filter(
+      (p) => p.y < cut - 1 && (!inWeekCol(p) || anchors.includes(p)),
+    );
     for (const band of rowBands(body, anchors)) {
       const hasWeek = band.some((p) => anchors.includes(p));
       if (!hasWeek && rows.length === 0) continue;
@@ -505,12 +607,15 @@ function parsePlan(pieces: Piece[], warnings: string[]): ParsedSyllabus['plan'] 
           .filter(Boolean),
       ),
     ].sort();
-    const lloText = cellText(r.llo);
+    const lloText = joinHyphens(cellText(r.llo));
+    const dashed = lloText.split(/(?:^|\s)-\s+(?=[A-Z])/).map(clean).filter(Boolean);
     const outcomes = /LLO\s*\d+\s*[:.]/i.test(lloText)
       ? lloText.split(/LLO\s*\d+\s*[:.]\s*/i).map(clean).filter(Boolean)
-      : lloText
-        ? [lloText]
-        : [];
+      : /^-\s/.test(lloText) && dashed.length > 0
+        ? dashed
+        : lloText
+          ? [lloText]
+          : [];
     return {
       weeks,
       topics: subTopics(r.topics),
@@ -524,6 +629,11 @@ function parsePlan(pieces: Piece[], warnings: string[]): ParsedSyllabus['plan'] 
 }
 
 // Topic text with its "- sub topic" lines folded in after a colon.
+// "best- case" split over two lines is one word again.
+function joinHyphens(text: string): string {
+  return text.replace(/([A-Za-z])-\s+([a-z])/g, '$1-$2');
+}
+
 function subTopics(pieces: Piece[]): string {
   const lines = toLines(pieces).map((l) => l.text.trim());
   const main: string[] = [];
@@ -533,9 +643,9 @@ function subTopics(pieces: Piece[]): string {
     else if (subs.length) subs[subs.length - 1] += ' ' + l;
     else main.push(l);
   }
-  const head = clean(main.join(' '));
+  const head = clean(joinHyphens(main.join(' ')));
   const subText = subs.map(clean).filter(Boolean);
-  return subText.length ? `${head}: ${subText.join('; ')}` : head;
+  return subText.length ? `${head.replace(/:$/, '')}: ${subText.join('; ')}` : head;
 }
 
 // ------------------------------------------------------------- blueprint ----
@@ -665,7 +775,13 @@ function parseReferences(lines: Line[]): string[] {
     else if (items.length && !/^(Textbooks?|Online Resources?|Other .*|Journals?)$/i.test(t))
       items[items.length - 1] += ' ' + t;
   }
-  return items.map(clean).filter(Boolean);
+  return items
+    .map((i) =>
+      clean(i)
+        .replace(/\s+([.,;:)])/g, '$1')
+        .replace(/\b(\d)(?=\s+Edition)/g, (_, d: string) => d + (({ 1: 'st', 2: 'nd', 3: 'rd' } as Record<string, string>)[d] || 'th')),
+    )
+    .filter(Boolean);
 }
 
 function parseSignatories(lines: Line[]): ParsedSyllabus['signatories'] {
@@ -695,7 +811,7 @@ export function parseSyllabus(allPieces: Piece[]): ParsedSyllabus {
   const sections = findSections(lines);
   const sec = (name: SectionName) => sections.filter((s) => s.name === name);
   const linesOf = (...names: SectionName[]) =>
-    lines.filter((l) => sections.some((s) => names.includes(s.name) && inSection(s, l)) && !HEADINGS.some(([n, re]) => names.includes(n) && /^\d+\./.test(l.text) && re.test(l.text)));
+    lines.filter((l) => sections.some((s) => names.includes(s.name) && inSection(s, l)) && !HEADINGS.some(([n, re]) => names.includes(n) && /^\d+[.\s]/.test(l.text) && re.test(l.text)));
   const piecesOf = (name: SectionName) =>
     pieces.filter((p) => sec(name).some((s) => inSection(s, p)));
 
@@ -728,7 +844,9 @@ export function parseSyllabus(allPieces: Piece[]): ParsedSyllabus {
 
   result.references = parseReferences(linesOf('references'));
   result.signatories = parseSignatories(linesOf('approval'));
-  result.blueprint = parseBlueprint(piecesOf('blueprint'), warnings);
+  if (sec('blueprint').length > 0) {
+    result.blueprint = parseBlueprint(piecesOf('blueprint'), warnings);
+  }
   result.plan = parsePlan(piecesOf('plan'), warnings);
   return result;
 }
